@@ -160,6 +160,18 @@
     .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
 
+        /* Large Landmark Postals (Airport, Military Base, Major Districts) */
+    .map-text-postal.postal-large {
+      font-size: 24px;
+      color: #fde047;
+      letter-spacing: 1px;
+    }
+    .z-2 .map-text-postal.postal-large { display: none; }
+    .z-3 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.65); }
+    .z-4 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+    .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
+    .z-6 .map-text-postal.postal-large, .z-7 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.35); }
+
     /* Pulse highlight when jumped to from search */
     @keyframes pulsePin {
       0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 0px #38bdf8); }
