@@ -27,6 +27,7 @@
     button.panel-btn.approved { background: #22c55e; color: #050b14; }
     button.del-mode { background: #334155; color: #fca5a5; border: 1px solid #ef4444; }
     button.del-mode.active { background: #dc2626; color: #fff; }
+    button.finish-zone { background: #10b981; color: #050b14; display: none; }
 
     /* Search Dropdown */
     .search-wrap { position: relative; }
@@ -47,6 +48,7 @@
       position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
       z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569;
       padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #38bdf8;
+      display: flex; align-items: center; gap: 10px;
     }
 
     /* Staff Panel Modal */
@@ -57,7 +59,7 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px;
-      width: 460px; max-width: 95vw; padding: 18px;
+      width: 470px; max-width: 95vw; padding: 18px;
       box-shadow: 0 10px 35px rgba(0,0,0,0.8);
     }
     .modal-header {
@@ -85,108 +87,103 @@
     .btn-deny { background: #ef4444; color: #fff; }
     .safety-box {
       background: rgba(239, 68, 68, 0.12); border: 1px solid #ef4444;
-      padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #fca5a5;
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 12px; color: #fca5a5;
     }
 
     /* Clean Map Labels */
     .map-text-street {
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 14px;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      white-space: nowrap;
-      text-shadow:
-        -1.5px -1.5px 0 #000,
-         1.5px -1.5px 0 #000,
-        -1.5px  1.5px 0 #000,
-         1.5px  1.5px 0 #000,
-         0px    2px   4px rgba(0,0,0,0.95);
-      cursor: grab;
-      transform: translate(-50%, -50%);
-      display: inline-block;
-      transition: transform 0.15s ease;
+      color: #ffffff; font-weight: 800; font-size: 14px; letter-spacing: 0.4px;
+      text-transform: uppercase; white-space: nowrap;
+      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0px 2px 4px rgba(0,0,0,0.95);
+      cursor: grab; transform: translate(-50%, -50%); display: inline-block; transition: transform 0.15s ease;
     }
 
     .map-text-postal {
-      color: #fde047;
-      font-weight: 900;
-      font-size: 16px;
-      letter-spacing: 0.5px;
-      white-space: nowrap;
-      text-shadow:
-        -1.5px -1.5px 0 #000,
-         1.5px -1.5px 0 #000,
-        -1.5px  1.5px 0 #000,
-         1.5px  1.5px 0 #000,
-         0px    2px   5px rgba(0,0,0,0.95);
-      cursor: grab;
-      transform: translate(-50%, -50%);
-      display: inline-block;
-      transition: transform 0.15s ease;
+      color: #fde047; font-weight: 900; font-size: 16px; letter-spacing: 0.5px; white-space: nowrap;
+      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0px 2px 5px rgba(0,0,0,0.95);
+      cursor: grab; transform: translate(-50%, -50%); display: inline-block; transition: transform 0.15s ease;
+    }
+    .map-text-postal.postal-large { font-size: 24px; letter-spacing: 1px; }
+
+    /* Zone Center Title */
+    .map-text-zone {
+      color: #ffffff; font-weight: 900; font-size: 15px; letter-spacing: 1px;
+      text-transform: uppercase; white-space: nowrap; opacity: 0.9;
+      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
+      pointer-events: none; transform: translate(-50%, -50%); display: inline-block;
     }
 
-    .map-text-postal.postal-large {
-      font-size: 24px;
-      letter-spacing: 1px;
+    /* Highway Mile Marker Shields */
+    .shield-badge {
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 44px; padding: 2px 6px; border-radius: 6px; font-weight: 900;
+      line-height: 1.05; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      cursor: grab; transform: translate(-50%, -50%); transition: transform 0.15s ease;
     }
+    .shield-interstate {
+      background: #1d4ed8; color: #fff; border: 2px solid #fff;
+      border-top: 5px solid #dc2626; border-radius: 6px 6px 14px 14px;
+    }
+    .shield-us {
+      background: #f8fafc; color: #0f172a; border: 2px solid #0f172a; border-radius: 8px;
+    }
+    .shield-state {
+      background: #f8fafc; color: #0f172a; border: 2px solid #0f172a; border-radius: 999px; padding: 3px 8px;
+    }
+    .shield-top { font-size: 9px; opacity: 0.9; letter-spacing: 0.3px; }
+    .shield-mm { font-size: 11px; }
 
+    /* Station Badges */
     .map-badge {
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-weight: 800;
-      font-size: 13px;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.85);
-      cursor: grab;
-      transform: translate(-50%, -50%);
-      display: inline-block;
-      transition: transform 0.15s ease;
+      padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 13px;
+      white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      cursor: grab; transform: translate(-50%, -50%); display: inline-block; transition: transform 0.15s ease;
     }
     .badge-police { background: #1e3a8a; color: #ffffff; border: 1.5px solid #60a5fa; }
     .badge-fire { background: #991b1b; color: #ffffff; border: 1.5px solid #f87171; }
     .badge-staging { background: #0f172a; color: #38bdf8; border: 1.5px solid #38bdf8; }
 
-    /* True Zoom Scaling (Shrinks smoothly with map + prevents yellow pile-ups) */
-    .z-2 .map-text-street,
-    .z-2 .map-text-postal,
-    .z-2 .map-text-postal.postal-large { display: none; }
+    /* Zoom Level Scaling */
+    .z-2 .map-text-street, .z-2 .map-text-postal, .z-2 .map-text-postal.postal-large, .z-2 .shield-badge { display: none; }
+    .z-2 .map-text-zone { transform: translate(-50%, -50%) scale(0.55); }
     .z-2 .map-badge { transform: translate(-50%, -50%) scale(0.35); }
 
-    .z-3 .map-text-street,
-    .z-3 .map-text-postal { display: none; }
+    .z-3 .map-text-street, .z-3 .map-text-postal { display: none; }
     .z-3 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.65); }
+    .z-3 .map-text-zone { transform: translate(-50%, -50%) scale(0.75); }
+    .z-3 .shield-badge { transform: translate(-50%, -50%) scale(0.55); }
     .z-3 .map-badge { transform: translate(-50%, -50%) scale(0.5); }
 
     .z-4 .map-text-street { display: none; }
     .z-4 .map-text-postal { transform: translate(-50%, -50%) scale(0.55); opacity: 0.85; }
     .z-4 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+    .z-4 .map-text-zone { transform: translate(-50%, -50%) scale(0.95); }
+    .z-4 .shield-badge { transform: translate(-50%, -50%) scale(0.75); }
     .z-4 .map-badge { transform: translate(-50%, -50%) scale(0.7); }
 
     .z-5 .map-text-street { transform: translate(-50%, -50%) scale(0.75); }
     .z-5 .map-text-postal { transform: translate(-50%, -50%) scale(0.8); }
     .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
+    .z-5 .shield-badge { transform: translate(-50%, -50%) scale(0.9); }
     .z-5 .map-badge { transform: translate(-50%, -50%) scale(0.85); }
 
     .z-6 .map-text-street, .z-7 .map-text-street { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal.postal-large, .z-7 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.35); }
+    .z-6 .shield-badge, .z-7 .shield-badge { transform: translate(-50%, -50%) scale(1.05); }
     .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
 
-    /* Pulse highlight when jumped to from search */
     @keyframes pulsePin {
       0%, 100% { filter: drop-shadow(0 0 0px #38bdf8); }
-      50% { filter: drop-shadow(0 0 14px #38bdf8); color: #38bdf8; }
+      50% { filter: drop-shadow(0 0 14px #38bdf8); }
     }
-    .pin-highlight { animation: pulsePin 0.7s ease-in-out 3; color: #38bdf8 !important; }
+    .pin-highlight { animation: pulsePin 0.7s ease-in-out 3; }
 
-    /* Highlight labels in red outline when Delete Mode is active */
     .delete-mode-active .map-text-street,
     .delete-mode-active .map-text-postal,
+    .delete-mode-active .shield-badge,
     .delete-mode-active .map-badge {
-      outline: 2px dashed #ef4444;
-      outline-offset: 3px;
-      cursor: pointer;
+      outline: 2px dashed #ef4444; outline-offset: 3px; cursor: pointer;
     }
   </style>
   <script>
@@ -203,6 +200,8 @@
   <select id="pinType" onchange="updateHint()">
     <option value="street">🛣️ Street Name</option>
     <option value="postal">📮 Postal Number</option>
+    <option value="mile">🛡️ Highway Mile Marker</option>
+    <option value="zone">🗺️ Curved Zone (Polygon)</option>
     <option value="police">🚓 Police / Sheriff / LHP</option>
     <option value="fire">🚒 Fire / EMS</option>
     <option value="staging">📍 Unmarked Staging Lot</option>
@@ -211,9 +210,24 @@
     <option value="normal">Size: Normal</option>
     <option value="large">Size: Large (Base/Airport)</option>
   </select>
+  <select id="routeType" style="display:none;">
+    <option value="interstate">Interstate (I-)</option>
+    <option value="us">U.S. Route (US-)</option>
+    <option value="state">State Route (SR-)</option>
+  </select>
+  <select id="zoneColor" style="display:none;">
+    <option value="#3b82f6">Zone: Blue</option>
+    <option value="#ef4444">Zone: Red</option>
+    <option value="#10b981">Zone: Green</option>
+    <option value="#a855f7">Zone: Purple</option>
+    <option value="#f97316">Zone: Orange</option>
+    <option value="#eab308">Zone: Yellow</option>
+    <option value="#06b6d4">Zone: Cyan</option>
+  </select>
+  <button class="finish-zone" id="finishZoneBtn" onclick="finishZonePolygon()">✅ Finish Zone</button>
   <button class="del-mode" id="delModeBtn" style="display:none;" onclick="toggleDeleteMode()">🗑️ Delete Mode: OFF</button>
   <div class="search-wrap">
-    <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="handleSearchInput(event)" onfocus="handleSearchInput(event)" />
+    <input type="text" id="searchBox" placeholder="Search street, postal, route..." onkeyup="handleSearchInput(event)" onfocus="handleSearchInput(event)" />
     <div id="searchResults"></div>
   </div>
 </div>
@@ -233,10 +247,9 @@
       <button class="tab-btn active" id="tabBtn-access" onclick="switchTab('access')">Access</button>
       <button class="tab-btn" id="tabBtn-approvals" onclick="switchTab('approvals')" style="display:none;">Approvals <span id="reqCount"></span></button>
       <button class="tab-btn" id="tabBtn-manage" onclick="switchTab('manage')" style="display:none;">Delete Pins</button>
-      <button class="tab-btn" id="tabBtn-export" onclick="switchTab('export')" style="display:none;">Export CAD</button>
+      <button class="tab-btn" id="tabBtn-export" onclick="switchTab('export')" style="display:none;">Export / Wipe</button>
     </div>
 
-    <!-- Tab 1: Request Access / Status -->
     <div class="tab-content active" id="tab-access">
       <div id="accessFormArea">
         <div class="field">
@@ -255,400 +268,63 @@
       </div>
     </div>
 
-    <!-- Tab 2: Live Approvals -->
     <div class="tab-content" id="tab-approvals">
       <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Approve staff members who entered the valid passcode:</p>
       <div id="approvalList" style="max-height:240px; overflow-y:auto;"></div>
     </div>
 
-    <!-- Tab 3: Manage & Delete Pins List -->
     <div class="tab-content" id="tab-manage">
       <div class="field">
-        <input type="text" id="manageFilter" placeholder="Filter pins by name or author..." onkeyup="renderManageList()" />
+        <input type="text" id="manageFilter" placeholder="Filter pins/zones by name or author..." onkeyup="renderManageList()" />
       </div>
       <div id="managePinList" style="max-height:240px; overflow-y:auto;"></div>
     </div>
 
-    <!-- Tab 4: Export CAD JSON -->
     <div class="tab-content" id="tab-export">
       <div class="safety-box">
-        <strong>⚠️ SAFETY LOCK ACTIVE:</strong> Only export the final JSON once all streets, postals, and stations are verified. Exporting early may push incomplete data into the live CAD.
+        <strong>⚠️ EXPORT LOCK:</strong> Type <strong>EXPORT</strong> to download your CAD JSON file.
       </div>
       <div class="field">
-        <label>Type <strong>EXPORT</strong> below to unlock download:</label>
         <input type="text" id="exportConfirmInput" placeholder="Type EXPORT here..." onkeyup="checkExportUnlock()" />
       </div>
-      <button id="realExportBtn" disabled style="width:100%; background:#475569; cursor:not-allowed;" onclick="exportCADJson()">🔒 Download CAD JSON (Locked)</button>
+      <button id="realExportBtn" disabled style="width:100%; background:#475569; cursor:not-allowed; margin-bottom:14px;" onclick="exportCADJson()">🔒 Download CAD JSON (Locked)</button>
+
+      <div class="safety-box" style="margin-top:8px;">
+        <strong>🗑️ WIPE ALL MAP DATA:</strong> Clears all existing test markers/zones so you can start fresh. Type <strong>WIPE ALL</strong> below to unlock.
+      </div>
+      <div class="field">
+        <input type="text" id="wipeConfirmInput" placeholder="Type WIPE ALL here..." onkeyup="checkWipeUnlock()" />
+      </div>
+      <button id="realWipeBtn" disabled style="width:100%; background:#475569; cursor:not-allowed;" onclick="wipeAllMarkers()">🔒 Wipe All Markers (Locked)</button>
     </div>
   </div>
 </div>
+    // Highway Mile Marker Shield HTML
+    function buildMileShieldHtml(pin, hlClass) {
+      const hType = pin.highwayType || 'state';
+      const route = pin.route || '1';
+      const mile = pin.mile || '0';
 
-<script>
-  const leafletScript = document.createElement('script');
-  leafletScript.src = 'https://unpkg' + '.com/leaflet@1.9.4/dist/leaflet.js';
-  leafletScript.onload = async () => {
-    const fbBase = 'https://www.gstatic' + '.com/firebasejs/10.12.0/';
-    const { initializeApp } = await import(fbBase + 'firebase-app.js');
-    const { getDatabase, ref, push, set, update, onValue, remove } = await import(fbBase + 'firebase-database.js');
-
-    const STAFF_PASS = "ESRP2026";
-    const ADMIN_PASS = "ADMIN2026";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
-      authDomain: "esrp-map-builder.firebaseapp" + ".com",
-      databaseURL: "https://esrp-map-builder-default-rtdb.firebaseio" + ".com",
-      projectId: "esrp-map-builder",
-      storageBucket: "esrp-map-builder.firebasestorage.app",
-      messagingSenderId: "294025962423",
-      appId: "1:294025962423:web:544e5913524b9787277e32"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const pinsRef = ref(db, 'leonida_map_pins');
-    const usersRef = ref(db, 'map_staff_users');
-
-    const map = L.map('map', {
-      crs: L.CRS.Simple,
-      minZoom: 2,
-      maxZoom: 7,
-      maxBoundsViscosity: 1.0
-    });
-
-    const imgW = 5869, imgH = 8192, maxZ = 5;
-    const southWest = map.unproject([0, imgH], maxZ);
-    const northEast = map.unproject([imgW, 0], maxZ);
-    const mapBounds = new L.LatLngBounds(southWest, northEast);
-
-    L.imageOverlay('leonida-ready.jpg', mapBounds, { zIndex: 1 }).addTo(map);
-
-    const CleanTileLayer = L.TileLayer.extend({
-      getTileUrl: function(coords) {
-        const scale = Math.pow(2, maxZ - coords.z);
-        const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
-        const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
-        if (coords.z < 3 || (coords.x === 0 && coords.y === 0 && coords.z < 5) || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
-          return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-        }
-        return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
-      }
-    });
-
-    new CleanTileLayer('', {
-      noWrap: true,
-      tileSize: 256,
-      minZoom: 2,
-      minNativeZoom: 3,
-      maxNativeZoom: 5,
-      maxZoom: 7,
-      bounds: mapBounds,
-      zIndex: 2
-    }).addTo(map);
-
-    map.fitBounds(mapBounds);
-    map.setMaxBounds(mapBounds);
-
-    function updateZoomClasses() {
-      const container = document.getElementById('map');
-      const z = Math.round(map.getZoom());
-      container.classList.remove('z-2', 'z-3', 'z-4', 'z-5', 'z-6', 'z-7');
-      container.classList.add('z-' + z);
-    }
-    map.on('zoomend', updateZoomClasses);
-    updateZoomClasses();
-
-    const layers = {
-      street: L.layerGroup().addTo(map),
-      postal: L.layerGroup().addTo(map),
-      police: L.layerGroup().addTo(map),
-      fire: L.layerGroup().addTo(map),
-      staging: L.layerGroup().addTo(map)
-    };
-
-    L.control.layers(null, {
-      "🛣️ Streets": layers.street,
-      "📮 Postals": layers.postal,
-      "🚓 Police / Sheriff": layers.police,
-      "🚒 Fire / EMS": layers.fire,
-      "📍 Staging Lots": layers.staging
-    }, { position: 'bottomright' }).addTo(map);
-
-    let myUserId = localStorage.getItem('esrp_mapper_uid');
-    if (!myUserId) {
-      myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
-      localStorage.setItem('esrp_mapper_uid', myUserId);
-    }
-
-    let allUsers = {};
-    let allPins = {};
-    let markerRegistry = {};
-    let highlightedPinId = null;
-    let deleteMode = false;
-
-    function getMyRecord() { return allUsers[myUserId] || null; }
-    function canEdit() { const me = getMyRecord(); return me && (me.status === 'approved' || me.status === 'admin'); }
-    function isAdmin() { const me = getMyRecord(); return me && me.status === 'admin'; }
-
-    window.toggleDeleteMode = () => {
-      if (!canEdit()) return;
-      deleteMode = !deleteMode;
-      const btn = document.getElementById('delModeBtn');
-      const mapEl = document.getElementById('map');
-      if (deleteMode) {
-        btn.classList.add('active');
-        btn.innerText = '🗑️ Delete Mode: ON';
-        mapEl.classList.add('delete-mode-active');
+      if (hType === 'interstate') {
+        return `
+          <div class="shield-interstate${hlClass}">
+            <div class="sh-top">I-${route}</div>
+            <div class="sh-bot">MM ${mile}</div>
+          </div>`;
+      } else if (hType === 'us') {
+        return `
+          <div class="shield-us${hlClass}">
+            <div class="sh-top">US ${route}</div>
+            <div class="sh-bot">MM ${mile}</div>
+          </div>`;
       } else {
-        btn.classList.remove('active');
-        btn.innerText = '🗑️ Delete Mode: OFF';
-        mapEl.classList.remove('delete-mode-active');
-      }
-      renderPins();
-      updateHint();
-    };
-
-    onValue(usersRef, (snap) => {
-      allUsers = snap.val() || {};
-      refreshPanelUI();
-      updateHint();
-      renderPins();
-    });
-
-    function refreshPanelUI() {
-      const me = getMyRecord();
-      const panelBtn = document.getElementById('panelBtn');
-      const delModeBtn = document.getElementById('delModeBtn');
-      const formArea = document.getElementById('accessFormArea');
-      const statusArea = document.getElementById('accessStatusArea');
-      const statusText = document.getElementById('statusText');
-      const tabApprovals = document.getElementById('tabBtn-approvals');
-      const tabManage = document.getElementById('tabBtn-manage');
-      const tabExport = document.getElementById('tabBtn-export');
-
-      const pendingCount = Object.values(allUsers).filter(u => u.status === 'pending').length;
-      document.getElementById('reqCount').innerText = pendingCount > 0 ? `(${pendingCount})` : '';
-
-      if (!me) {
-        panelBtn.innerText = '🛡️ Staff Panel';
-        panelBtn.classList.remove('approved');
-        delModeBtn.style.display = 'none';
-        formArea.style.display = 'block';
-        statusArea.style.display = 'none';
-        tabApprovals.style.display = 'none';
-        tabManage.style.display = 'none';
-        tabExport.style.display = 'none';
-      } else {
-        formArea.style.display = 'none';
-        statusArea.style.display = 'block';
-
-        if (me.status === 'pending') {
-          panelBtn.innerText = '⏳ Pending Approval';
-          panelBtn.classList.remove('approved');
-          delModeBtn.style.display = 'none';
-          statusText.innerHTML = `Signed in as <strong>${me.name}</strong>.<br><span style="color:#facc15;">Waiting for an approved staff member to approve your request...</span>`;
-          tabApprovals.style.display = 'none';
-          tabManage.style.display = 'none';
-          tabExport.style.display = 'none';
-        } else {
-          const badge = pendingCount > 0 ? ` • ${pendingCount} Pending` : '';
-          panelBtn.innerText = me.status === 'admin' ? `👑 Staff Panel (${me.name}${badge})` : `🔓 Staff Panel (${me.name}${badge})`;
-          panelBtn.classList.add('approved');
-          delModeBtn.style.display = 'inline-block';
-          statusText.innerHTML = `Signed in as <strong>${me.name}</strong> (${me.status.toUpperCase()}).<br><span style="color:#4ade80;">Edit access is active!</span>`;
-          tabApprovals.style.display = 'inline-block';
-          tabManage.style.display = 'inline-block';
-          tabExport.style.display = isAdmin() ? 'inline-block' : 'none';
-        }
-      }
-
-      const listDiv = document.getElementById('approvalList');
-      listDiv.innerHTML = '';
-      const entries = Object.entries(allUsers);
-      if (entries.length === 0) {
-        listDiv.innerHTML = '<p style="font-size:12px;color:#64748b;">No requests yet.</p>';
-      } else {
-        entries.forEach(([uid, u]) => {
-          const row = document.createElement('div');
-          row.className = 'user-row';
-          const badgeColor = u.status === 'admin' ? '#c084fc' : u.status === 'approved' ? '#4ade80' : '#facc15';
-          let actions = '';
-          if (u.status === 'pending') {
-            actions = `<button class="btn-sm btn-approve" onclick="setUserStatus('${uid}', 'approved')">Approve</button>
-                       <button class="btn-sm btn-deny" onclick="removeUser('${uid}')">Deny</button>`;
-          } else if (u.status === 'approved' && uid !== myUserId) {
-            actions = `<button class="btn-sm btn-deny" onclick="removeUser('${uid}')">Revoke</button>`;
-          }
-          row.innerHTML = `<div><strong>${u.name}</strong> <span style="color:${badgeColor};font-size:11px;">[${u.status.toUpperCase()}]</span></div><div style="display:flex;gap:4px;">${actions}</div>`;
-          listDiv.appendChild(row);
-        });
+        return `
+          <div class="shield-state${hlClass}">
+            <div class="sh-top">SR ${route}</div>
+            <div class="sh-bot">MM ${mile}</div>
+          </div>`;
       }
     }
-
-    window.renderManageList = () => {
-      const listDiv = document.getElementById('managePinList');
-      if (!listDiv) return;
-      const q = String(document.getElementById('manageFilter')?.value || '').toLowerCase();
-      listDiv.innerHTML = '';
-      const entries = Object.entries(allPins).reverse();
-      const filtered = entries.filter(([, p]) => !q || String(p.label || '').toLowerCase().includes(q) || String(p.addedBy || '').toLowerCase().includes(q));
-
-      if (filtered.length === 0) {
-        listDiv.innerHTML = '<p style="font-size:12px;color:#64748b;">No matching labels found.</p>';
-        return;
-      }
-      filtered.forEach(([id, p]) => {
-        const row = document.createElement('div');
-        row.className = 'user-row';
-        const safeLabel = String(p.label || '').replace(/'/g, "\\'");
-        row.innerHTML = `<div style="cursor:pointer;" onclick="jumpToPin('${id}'); closePanel();"><strong>${p.label}</strong> <span style="color:#94a3b8;font-size:11px;">(${p.type} • by ${p.addedBy || 'Staff'})</span></div>
-                         <button class="btn-sm btn-deny" onclick="deletePinById('${id}', '${safeLabel}')">Delete</button>`;
-        listDiv.appendChild(row);
-      });
-    };
-
-    window.deletePinById = (id, label) => {
-      if (!canEdit()) return;
-      if (confirm(`Delete "${label}"?`)) {
-        remove(ref(db, `leonida_map_pins/${id}`));
-      }
-    };
-
-    window.openPanel = () => { document.getElementById('staffModal').classList.add('open'); renderManageList(); };
-    window.closePanel = () => document.getElementById('staffModal').classList.remove('open');
-
-    window.switchTab = (tab) => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      document.getElementById('tabBtn-' + tab).classList.add('active');
-      document.getElementById('tab-' + tab).classList.add('active');
-      if (tab === 'manage') renderManageList();
-    };
-
-    window.submitAccessRequest = () => {
-      const name = document.getElementById('reqName').value.trim();
-      const pass = document.getElementById('reqPass').value;
-      if (!name) return alert("Enter your Discord / Staff Name.");
-
-      if (pass === ADMIN_PASS) {
-        set(ref(db, `map_staff_users/${myUserId}`), { name, status: 'admin', timestamp: Date.now() });
-      } else if (pass === STAFF_PASS) {
-        set(ref(db, `map_staff_users/${myUserId}`), { name, status: 'pending', timestamp: Date.now() });
-      } else {
-        alert("Invalid password.");
-      }
-    };
-
-    window.setUserStatus = (uid, status) => update(ref(db, `map_staff_users/${uid}`), { status });
-    window.removeUser = (uid) => { if (confirm("Remove / revoke this user?")) remove(ref(db, `map_staff_users/${uid}`)); };
-    window.signOutMapper = () => { deleteMode = false; remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
-
-    window.checkExportUnlock = () => {
-      const val = document.getElementById('exportConfirmInput').value.trim();
-      const btn = document.getElementById('realExportBtn');
-      if (val === 'EXPORT') {
-        btn.disabled = false;
-        btn.style.background = '#10b981';
-        btn.style.color = '#050b14';
-        btn.style.cursor = 'pointer';
-        btn.innerText = '✅ Download CAD JSON Now';
-      } else {
-        btn.disabled = true;
-        btn.style.background = '#475569';
-        btn.style.color = '#fff';
-        btn.style.cursor = 'not-allowed';
-        btn.innerText = '🔒 Download CAD JSON (Locked)';
-      }
-    };
-
-    window.updateHint = () => {
-      const hint = document.getElementById('hint');
-      const pinTypeVal = document.getElementById('pinType').value;
-      document.getElementById('postalSize').style.display = pinTypeVal === 'postal' ? 'inline-block' : 'none';
-
-      if (!canEdit()) {
-        hint.style.display = 'block';
-        hint.innerText = 'View-Only Mode: Open "🛡️ Staff Panel" to request edit access.';
-      } else if (deleteMode) {
-        hint.style.display = 'block';
-        hint.innerText = '🗑️ DELETE MODE ON: Click any label on the map to delete it immediately.';
-      } else {
-        hint.style.display = 'block';
-        hint.innerText = 'Click map to place • Drag any tag to move it • Click tag to edit, resize, or delete.';
-      }
-    };
-
-    function formatPostalCode(raw) {
-      const cleaned = String(raw || '').trim();
-      if (!/^\d+$/.test(cleaned)) return null;
-      const num = parseInt(cleaned, 10);
-      if (num < 1 || num > 10000) return null;
-      return num < 1000 ? String(num).padStart(3, '0') : String(num);
-    }
-
-    function findDuplicatePostal(formattedCode, ignoreId = null) {
-      return Object.entries(allPins).find(([id, p]) => {
-        if (id === ignoreId) return false;
-        if (p.type !== 'postal' && p.type !== 'postalBox') return false;
-        const existing = formatPostalCode(p.label) || String(p.label || '').trim();
-        return existing === formattedCode;
-      });
-    }
-
-    map.on('click', (e) => {
-      document.getElementById('searchResults').style.display = 'none';
-      if (!canEdit() || deleteMode) return;
-      const author = getMyRecord().name;
-      const type = document.getElementById('pinType').value;
-      const lat = Number(e.latlng.lat.toFixed(4));
-      const lng = Number(e.latlng.lng.toFixed(4));
-
-      const prompts = {
-        street: "Enter Street Name (e.g., Catalan Blvd):",
-        postal: "Enter Postal Number (001 - 10000):",
-        police: "Enter Law Enforcement Station Name:",
-        fire: "Enter Fire / EMS Station Name:",
-        staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
-      };
-      const rawInput = prompt(prompts[type]);
-      if (!rawInput || !rawInput.trim()) return;
-
-      let finalLabel = rawInput.trim();
-      const postalSize = type === 'postal' ? document.getElementById('postalSize').value : 'normal';
-
-      if (type === 'postal') {
-        const formatted = formatPostalCode(finalLabel);
-        if (!formatted) {
-          alert("Invalid postal number. Enter a number between 001 and 10000.");
-          return;
-        }
-        const dup = findDuplicatePostal(formatted);
-        if (dup) {
-          const [dupId, dupPin] = dup;
-          if (confirm(`Postal ${formatted} is already on the map (placed by ${dupPin.addedBy || 'Staff'}).\n\nClick OK to jump to ${formatted}, or Cancel to stay here.`)) {
-            jumpToPin(dupId);
-          }
-          return;
-        }
-        finalLabel = formatted;
-      }
-
-      push(pinsRef, {
-        type,
-        label: finalLabel,
-        size: postalSize,
-        lat,
-        lng,
-        addedBy: author,
-        timestamp: Date.now()
-      });
-    });
-
-    onValue(pinsRef, (snapshot) => {
-      allPins = snapshot.val() || {};
-      renderPins();
-      renderManageList();
-    });
 
     function renderPins() {
       Object.values(layers).forEach(l => l.clearLayers());
@@ -656,6 +332,50 @@
       const editable = canEdit() && !deleteMode;
 
       Object.entries(allPins).forEach(([id, pin]) => {
+        const hlClass = highlightedPinId === id ? ' pin-highlight' : '';
+
+        // Render Multi-Point Curved Zones
+        if (pin.type === 'zone' && Array.isArray(pin.points) && pin.points.length >= 3) {
+          const zColor = pin.color || '#38bdf8';
+          const poly = L.polygon(pin.points, {
+            color: zColor,
+            weight: 2,
+            fillColor: zColor,
+            fillOpacity: 0.22
+          }).addTo(layers.zone);
+
+          const center = poly.getBounds().getCenter();
+          const zLabelIcon = L.divIcon({
+            html: `<div class="zone-label${hlClass}" style="color:${zColor};">${pin.label}</div>`,
+            className: '',
+            iconSize: [0, 0]
+          });
+          const zLabelMarker = L.marker(center, { icon: zLabelIcon }).addTo(layers.zone);
+
+          markerRegistry[id] = { marker: zLabelMarker, pin, lat: center.lat, lng: center.lng };
+
+          const handleZoneClick = (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            if (!canEdit()) return;
+            if (deleteMode) {
+              remove(ref(db, `leonida_map_pins/${id}`));
+              return;
+            }
+            const newName = prompt(`Edit Zone "${pin.label}" (type new name or DELETE to remove):`, pin.label);
+            if (newName === null) return;
+            if (newName.trim().toUpperCase() === 'DELETE') {
+              remove(ref(db, `leonida_map_pins/${id}`));
+            } else if (newName.trim() && newName.trim() !== pin.label) {
+              update(ref(db, `leonida_map_pins/${id}`), { label: newName.trim() });
+            }
+          };
+
+          poly.on('click', handleZoneClick);
+          zLabelMarker.on('click', handleZoneClick);
+          return;
+        }
+
+        // Legacy postalBox support
         if (pin.type === 'postalBox' && pin.bounds) {
           const centerLat = (pin.bounds[0][0] + pin.bounds[1][0]) / 2;
           const centerLng = (pin.bounds[0][1] + pin.bounds[1][1]) / 2;
@@ -663,7 +383,6 @@
         }
 
         const targetLayer = layers[pin.type] || layers.street;
-        const hlClass = highlightedPinId === id ? ' pin-highlight' : '';
         let html = '';
 
         if (pin.type === 'street') {
@@ -671,6 +390,8 @@
         } else if (pin.type === 'postal') {
           const szClass = pin.size === 'large' ? ' postal-large' : '';
           html = `<div class="map-text-postal${szClass}${hlClass}">${pin.label}</div>`;
+        } else if (pin.type === 'mile') {
+          html = buildMileShieldHtml(pin, hlClass);
         } else if (pin.type === 'police') {
           html = `<div class="map-badge badge-police${hlClass}">🚓 ${pin.label}</div>`;
         } else if (pin.type === 'fire') {
@@ -690,8 +411,9 @@
           draggable: editable
         }).addTo(targetLayer);
 
-        markerRegistry[id] = { marker, pin };
+        markerRegistry[id] = { marker, pin, lat: pin.lat, lng: pin.lng };
 
+        // Drag to move tag
         marker.on('dragend', () => {
           const pos = marker.getLatLng();
           update(ref(db, `leonida_map_pins/${id}`), {
@@ -701,6 +423,7 @@
           });
         });
 
+        // Click tag to edit or delete
         marker.on('click', (ev) => {
           L.DomEvent.stopPropagation(ev);
           if (!canEdit()) return;
@@ -708,6 +431,23 @@
             remove(ref(db, `leonida_map_pins/${id}`));
             return;
           }
+
+          if (pin.type === 'mile') {
+            const action = prompt(`Edit "${pin.label}" (type new Mile number, or DELETE to remove):`, pin.mile || '');
+            if (action === null) return;
+            if (action.trim().toUpperCase() === 'DELETE') {
+              remove(ref(db, `leonida_map_pins/${id}`));
+            } else if (action.trim()) {
+              const newMile = action.trim();
+              const prefix = pin.highwayType === 'interstate' ? 'Interstate' : pin.highwayType === 'us' ? 'U.S. Route' : 'State Route';
+              update(ref(db, `leonida_map_pins/${id}`), {
+                mile: newMile,
+                label: `${prefix} ${pin.route} Mile ${newMile}`
+              });
+            }
+            return;
+          }
+
           const hintExtra = pin.type === 'postal' ? 'type LARGE, NORMAL, new number, or DELETE' : 'type new name or DELETE';
           const newText = prompt(`Edit "${pin.label}" (${hintExtra}):`, pin.label);
           if (newText === null) return;
@@ -737,6 +477,7 @@
       });
     }
 
+    // Search with instant autocomplete dropdown + auto-fly
     window.handleSearchInput = (e) => {
       const q = String(document.getElementById('searchBox').value || '').trim().toLowerCase();
       const box = document.getElementById('searchResults');
@@ -762,10 +503,13 @@
       }
 
       if (matches.length === 0) {
-        box.innerHTML = '<div class="search-item" style="color:#64748b;">No matching street or postal</div>';
+        box.innerHTML = '<div class="search-item" style="color:#64748b;">No matching label found</div>';
       } else {
-        box.innerHTML = matches.slice(0, 12).map(([id, p]) => {
-          const tag = (p.type === 'postal' || p.type === 'postalBox') ? '📮 Postal' : p.type === 'street' ? '🛣️ Street' : '📍 Pin';
+        box.innerHTML = matches.slice(0, 14).map(([id, p]) => {
+          const tag = p.type === 'postal' ? '📮 Postal' :
+                      p.type === 'mile' ? '🛣️ Mile' :
+                      p.type === 'zone' ? '🗺️ Zone' :
+                      p.type === 'street' ? '🛤️ Street' : '📍 Pin';
           return `<div class="search-item" onmousedown="jumpToPin('${id}')"><strong>${p.label}</strong><span style="color:#94a3b8;">${tag}</span></div>`;
         }).join('');
       }
@@ -779,12 +523,19 @@
 
       let lat = rawPin.lat;
       let lng = rawPin.lng;
-      if (rawPin.type === 'postalBox' && rawPin.bounds) {
+      let targetZoom = rawPin.type === 'street' ? 6 : 5;
+
+      if (rawPin.type === 'zone' && Array.isArray(rawPin.points) && rawPin.points.length >= 3) {
+        const poly = L.polygon(rawPin.points);
+        const center = poly.getBounds().getCenter();
+        lat = center.lat;
+        lng = center.lng;
+        targetZoom = 4;
+      } else if (rawPin.type === 'postalBox' && rawPin.bounds) {
         lat = (rawPin.bounds[0][0] + rawPin.bounds[1][0]) / 2;
         lng = (rawPin.bounds[0][1] + rawPin.bounds[1][1]) / 2;
       }
 
-      const targetZoom = rawPin.type === 'street' ? 6 : 5;
       map.flyTo([lat, lng], Math.max(map.getZoom(), targetZoom), { duration: 0.8 });
 
       highlightedPinId = id;
