@@ -119,6 +119,8 @@ new CleanTileLayer('', {
 
     map.fitBounds(mapBounds);
     map.setMaxBounds(mapBounds);
+    L.imageOverlay('leonida-ready.jpg', mapBounds, { zIndex: 1 }).addTo(map);
+
 
     const layers = {
       street: L.layerGroup().addTo(map),
