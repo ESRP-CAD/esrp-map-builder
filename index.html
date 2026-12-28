@@ -72,7 +72,12 @@
     const db = getDatabase(app);
     const pinsRef = ref(db, 'leonida_map_pins');
 
-const map = L.map('map', { crs: L.CRS.Simple, minZoom: 0, maxZoom: 5 });
+const map = L.map('map', {
+  crs: L.CRS.Simple,
+  minZoom: 2,
+  maxZoom: 5,
+  maxBoundsViscosity: 1.0
+});
 const southWest = map.unproject([0, 8192], 5);
 const northEast = map.unproject([5869, 0], 5);
 const mapBounds = new L.LatLngBounds(southWest, northEast);
@@ -80,12 +85,13 @@ const mapBounds = new L.LatLngBounds(southWest, northEast);
 L.tileLayer('tiles/{z}/{x}/{y}.jpg', {
   noWrap: true,
   tileSize: 256,
-  minZoom: 0,
+  minZoom: 2,
   maxZoom: 5,
   bounds: mapBounds
 }).addTo(map);
 map.fitBounds(mapBounds);
 map.setMaxBounds(mapBounds);
+
 
 
     const layers = {
