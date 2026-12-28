@@ -28,6 +28,20 @@
     button.del-mode { background: #334155; color: #fca5a5; border: 1px solid #ef4444; }
     button.del-mode.active { background: #dc2626; color: #fff; }
 
+    /* Search Dropdown */
+    .search-wrap { position: relative; }
+    #searchResults {
+      display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
+      background: #0f172a; border: 1px solid #38bdf8; border-radius: 8px;
+      max-height: 220px; overflow-y: auto; z-index: 1500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.85);
+    }
+    .search-item {
+      padding: 8px 10px; font-size: 12px; cursor: pointer;
+      border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between;
+    }
+    .search-item:hover { background: #1e293b; color: #38bdf8; }
+
     /* Bottom Status Hint */
     #hint {
       position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -74,56 +88,84 @@
       padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #fca5a5;
     }
 
-    /* Clean Map Labels (No White Boxes) */
+    /* Clean Map Labels (Zoom-Scaled: Small When Zoomed Out, Bigger When Zoomed In) */
     .map-text-street {
       color: #ffffff;
       font-weight: 800;
-      font-size: 13px;
       letter-spacing: 0.4px;
       text-transform: uppercase;
       white-space: nowrap;
       text-shadow:
-        -1.5px -1.5px 0 #000,
-         1.5px -1.5px 0 #000,
-        -1.5px  1.5px 0 #000,
-         1.5px  1.5px 0 #000,
-         0px    2px   4px rgba(0,0,0,0.9);
-      cursor: pointer;
+        -1px -1px 0 #000,
+         1px -1px 0 #000,
+        -1px  1px 0 #000,
+         1px  1px 0 #000,
+         0px  1.5px 3px rgba(0,0,0,0.95);
+      cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
+      transition: font-size 0.15s ease;
     }
 
     .map-text-postal {
       color: #fde047;
       font-weight: 900;
-      font-size: 16px;
       letter-spacing: 0.5px;
       white-space: nowrap;
       text-shadow:
-        -1.5px -1.5px 0 #000,
-         1.5px -1.5px 0 #000,
-        -1.5px  1.5px 0 #000,
-         1.5px  1.5px 0 #000,
-         0px    2px   5px rgba(0,0,0,0.95);
-      cursor: pointer;
+        -1px -1px 0 #000,
+         1px -1px 0 #000,
+        -1px  1px 0 #000,
+         1px  1px 0 #000,
+         0px  1.5px 4px rgba(0,0,0,0.95);
+      cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
+      transition: font-size 0.15s ease;
     }
 
     .map-badge {
-      padding: 3px 8px;
-      border-radius: 6px;
+      padding: 2px 6px;
+      border-radius: 5px;
       font-weight: 800;
-      font-size: 12px;
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(0,0,0,0.85);
-      cursor: pointer;
+      cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
+      transition: font-size 0.15s ease, padding 0.15s ease;
     }
-    .badge-police { background: #1e3a8a; color: #ffffff; border: 1.5px solid #60a5fa; }
-    .badge-fire { background: #991b1b; color: #ffffff; border: 1.5px solid #f87171; }
-    .badge-staging { background: #0f172a; color: #38bdf8; border: 1.5px solid #38bdf8; }
+    .badge-police { background: #1e3a8a; color: #ffffff; border: 1px solid #60a5fa; }
+    .badge-fire { background: #991b1b; color: #ffffff; border: 1px solid #f87171; }
+    .badge-staging { background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; }
+
+    /* Zoom Level Scaling (Tiny when zoomed out, crisp when zoomed in) */
+    .z-2 .map-text-street { display: none; }
+    .z-2 .map-text-postal { font-size: 7px; }
+    .z-2 .map-badge { font-size: 7px; padding: 1px 4px; }
+
+    .z-3 .map-text-street { font-size: 7px; opacity: 0.85; }
+    .z-3 .map-text-postal { font-size: 9px; }
+    .z-3 .map-badge { font-size: 8px; padding: 1px 5px; }
+
+    .z-4 .map-text-street { font-size: 10px; }
+    .z-4 .map-text-postal { font-size: 12px; }
+    .z-4 .map-badge { font-size: 10px; padding: 2px 6px; }
+
+    .z-5 .map-text-street { font-size: 13px; }
+    .z-5 .map-text-postal { font-size: 15px; }
+    .z-5 .map-badge { font-size: 12px; padding: 3px 7px; }
+
+    .z-6 .map-text-street, .z-7 .map-text-street { font-size: 16px; }
+    .z-6 .map-text-postal, .z-7 .map-text-postal { font-size: 19px; }
+    .z-6 .map-badge, .z-7 .map-badge { font-size: 14px; padding: 4px 9px; }
+
+    /* Pulse highlight when jumped to from search */
+    @keyframes pulsePin {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 0px #38bdf8); }
+      50% { transform: translate(-50%, -50%) scale(1.45); filter: drop-shadow(0 0 12px #38bdf8); }
+    }
+    .pin-highlight { animation: pulsePin 0.7s ease-in-out 3; color: #38bdf8 !important; }
 
     /* Highlight labels in red outline when Delete Mode is active */
     .delete-mode-active .map-text-street,
@@ -131,11 +173,8 @@
     .delete-mode-active .map-badge {
       outline: 2px dashed #ef4444;
       outline-offset: 3px;
+      cursor: pointer;
     }
-
-    /* Hide street names when zoomed way out so map stays clean */
-    .zoom-out-hide .map-text-street { display: none; }
-    .zoom-out-hide .map-text-postal { font-size: 12px; }
   </style>
   <script>
     const leafletCss = document.createElement('link');
@@ -156,7 +195,10 @@
     <option value="staging">📍 Unmarked Staging Lot</option>
   </select>
   <button class="del-mode" id="delModeBtn" style="display:none;" onclick="toggleDeleteMode()">🗑️ Delete Mode: OFF</button>
-  <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="searchPins()" />
+  <div class="search-wrap">
+    <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="handleSearchInput(event)" onfocus="handleSearchInput(event)" />
+    <div id="searchResults"></div>
+  </div>
 </div>
 
 <div id="hint"></div>
@@ -196,7 +238,7 @@
       </div>
     </div>
 
-    <!-- Tab 2: Live Approvals (Visible to Approved Staff & Master Admin) -->
+    <!-- Tab 2: Live Approvals -->
     <div class="tab-content" id="tab-approvals">
       <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Approve staff members who entered the valid passcode:</p>
       <div id="approvalList" style="max-height:240px; overflow-y:auto;"></div>
@@ -210,7 +252,7 @@
       <div id="managePinList" style="max-height:240px; overflow-y:auto;"></div>
     </div>
 
-    <!-- Tab 4: Export CAD JSON (Double-Locked Safety) -->
+    <!-- Tab 4: Export CAD JSON -->
     <div class="tab-content" id="tab-export">
       <div class="safety-box">
         <strong>⚠️ SAFETY LOCK ACTIVE:</strong> Only export the final JSON once all streets, postals, and stations are verified. Exporting early may push incomplete data into the live CAD.
@@ -292,11 +334,9 @@
 
     function updateZoomClasses() {
       const container = document.getElementById('map');
-      if (map.getZoom() < 4) {
-        container.classList.add('zoom-out-hide');
-      } else {
-        container.classList.remove('zoom-out-hide');
-      }
+      const z = Math.round(map.getZoom());
+      container.classList.remove('z-2', 'z-3', 'z-4', 'z-5', 'z-6', 'z-7');
+      container.classList.add('z-' + z);
     }
     map.on('zoomend', updateZoomClasses);
     updateZoomClasses();
@@ -325,6 +365,8 @@
 
     let allUsers = {};
     let allPins = {};
+    let markerRegistry = {};
+    let highlightedPinId = null;
     let deleteMode = false;
 
     function getMyRecord() { return allUsers[myUserId] || null; }
@@ -345,6 +387,7 @@
         btn.innerText = '🗑️ Delete Mode: OFF';
         mapEl.classList.remove('delete-mode-active');
       }
+      renderPins();
       updateHint();
     };
 
@@ -352,6 +395,7 @@
       allUsers = snap.val() || {};
       refreshPanelUI();
       updateHint();
+      renderPins();
     });
 
     function refreshPanelUI() {
@@ -439,7 +483,7 @@
       filtered.forEach(([id, p]) => {
         const row = document.createElement('div');
         row.className = 'user-row';
-        row.innerHTML = `<div><strong>${p.label}</strong> <span style="color:#94a3b8;font-size:11px;">(${p.type} • by ${p.addedBy || 'Staff'})</span></div>
+        row.innerHTML = `<div style="cursor:pointer;" onclick="jumpToPin('${id}'); closePanel();"><strong>${p.label}</strong> <span style="color:#94a3b8;font-size:11px;">(${p.type} • by ${p.addedBy || 'Staff'})</span></div>
                          <button class="btn-sm btn-deny" onclick="deletePinById('${id}', '${p.label.replace(/'/g, "\\'")}')">Delete</button>`;
         listDiv.appendChild(row);
       });
@@ -506,14 +550,15 @@
         hint.innerText = 'View-Only Mode: Open "🛡️ Staff Panel" to request edit access.';
       } else if (deleteMode) {
         hint.style.display = 'block';
-        hint.innerText = '🗑️ DELETE MODE ON: Click any label on the map to delete it immediately (adding is paused).';
+        hint.innerText = '🗑️ DELETE MODE ON: Click any label on the map to delete it immediately.';
       } else {
         hint.style.display = 'block';
-        hint.innerText = 'Click anywhere on the map to place a label • Click any label (or use Delete Mode) to remove it.';
+        hint.innerText = 'Click map to place • Drag any tag to move it • Click tag to rename or delete.';
       }
     };
 
     map.on('click', (e) => {
+      document.getElementById('searchResults').style.display = 'none';
       if (!canEdit() || deleteMode) return;
       const author = getMyRecord().name;
       const type = document.getElementById('pinType').value;
@@ -546,11 +591,12 @@
       renderManageList();
     });
 
-    function renderPins(filter = "") {
+    function renderPins() {
       Object.values(layers).forEach(l => l.clearLayers());
-      Object.entries(allPins).forEach(([id, pin]) => {
-        if (filter && !pin.label.toLowerCase().includes(filter)) return;
+      markerRegistry = {};
+      const editable = canEdit() && !deleteMode;
 
+      Object.entries(allPins).forEach(([id, pin]) => {
         if (pin.type === 'postalBox' && pin.bounds) {
           const centerLat = (pin.bounds[0][0] + pin.bounds[1][0]) / 2;
           const centerLng = (pin.bounds[0][1] + pin.bounds[1][1]) / 2;
@@ -558,18 +604,19 @@
         }
 
         const targetLayer = layers[pin.type] || layers.street;
+        const hlClass = highlightedPinId === id ? ' pin-highlight' : '';
         let html = '';
 
         if (pin.type === 'street') {
-          html = `<div class="map-text-street">${pin.label}</div>`;
+          html = `<div class="map-text-street${hlClass}">${pin.label}</div>`;
         } else if (pin.type === 'postal') {
-          html = `<div class="map-text-postal">${pin.label}</div>`;
+          html = `<div class="map-text-postal${hlClass}">${pin.label}</div>`;
         } else if (pin.type === 'police') {
-          html = `<div class="map-badge badge-police">🚓 ${pin.label}</div>`;
+          html = `<div class="map-badge badge-police${hlClass}">🚓 ${pin.label}</div>`;
         } else if (pin.type === 'fire') {
-          html = `<div class="map-badge badge-fire">🚒 ${pin.label}</div>`;
+          html = `<div class="map-badge badge-fire${hlClass}">🚒 ${pin.label}</div>`;
         } else {
-          html = `<div class="map-badge badge-staging">📍 ${pin.label}</div>`;
+          html = `<div class="map-badge badge-staging${hlClass}">📍 ${pin.label}</div>`;
         }
 
         const icon = L.divIcon({
@@ -578,23 +625,83 @@
           iconSize: [0, 0]
         });
 
-        const marker = L.marker([pin.lat, pin.lng], { icon }).addTo(targetLayer);
+        const marker = L.marker([pin.lat, pin.lng], {
+          icon,
+          draggable: editable
+        }).addTo(targetLayer);
 
+        markerRegistry[id] = { marker, pin };
+
+        // Drag to move tag & auto-save new coordinates
+        marker.on('dragend', () => {
+          const pos = marker.getLatLng();
+          update(ref(db, `leonida_map_pins/${id}`), {
+            lat: Number(pos.lat.toFixed(4)),
+            lng: Number(pos.lng.toFixed(4)),
+            movedBy: getMyRecord()?.name || 'Staff'
+          });
+        });
+
+        // Click tag to rename or delete
         marker.on('click', (ev) => {
           L.DomEvent.stopPropagation(ev);
           if (!canEdit()) return;
           if (deleteMode) {
             remove(ref(db, `leonida_map_pins/${id}`));
-          } else if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
+            return;
+          }
+          const newText = prompt(`Edit "${pin.label}" (or type DELETE to remove):`, pin.label);
+          if (newText === null) return;
+          if (newText.trim().toUpperCase() === 'DELETE') {
             remove(ref(db, `leonida_map_pins/${id}`));
+          } else if (newText.trim() && newText.trim() !== pin.label) {
+            update(ref(db, `leonida_map_pins/${id}`), { label: newText.trim() });
           }
         });
       });
     }
 
-    window.searchPins = () => {
-      const q = document.getElementById('searchBox').value.toLowerCase();
-      renderPins(q);
+    // Search with instant autocomplete dropdown + auto-fly on Enter or click
+    window.handleSearchInput = (e) => {
+      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+      const box = document.getElementById('searchResults');
+      if (!q) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const matches = Object.entries(allPins).filter(([, p]) => p.label.toLowerCase().includes(q));
+      if (e.key === 'Enter' && matches.length > 0) {
+        jumpToPin(matches[0][0]);
+        box.style.display = 'none';
+        return;
+      }
+
+      if (matches.length === 0) {
+        box.innerHTML = '<div class="search-item" style="color:#64748b;">No matching street or postal</div>';
+      } else {
+        box.innerHTML = matches.slice(0, 12).map(([id, p]) => {
+          const tag = p.type === 'postal' ? '📮 Postal' : p.type === 'street' ? '🛣️ Street' : '📍 Pin';
+          return `<div class="search-item" onclick="jumpToPin('${id}')"><strong>${p.label}</strong><span style="color:#94a3b8;">${tag}</span></div>`;
+        }).join('');
+      }
+      box.style.display = 'block';
+    };
+
+    window.jumpToPin = (id) => {
+      const entry = markerRegistry[id];
+      if (!entry) return;
+      document.getElementById('searchResults').style.display = 'none';
+      const targetZoom = entry.pin.type === 'street' ? 6 : 5;
+      map.flyTo([entry.pin.lat, entry.pin.lng], Math.max(map.getZoom(), targetZoom), { duration: 0.9 });
+      highlightedPinId = id;
+      renderPins();
+      setTimeout(() => {
+        if (highlightedPinId === id) {
+          highlightedPinId = null;
+          renderPins();
+        }
+      }, 2400);
     };
 
     window.exportCADJson = () => {
