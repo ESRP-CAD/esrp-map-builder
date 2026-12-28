@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ESRP Leonida Collaborative Map Builder</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0099c4; color: #fff; overflow: hidden; }
     #map { width: 100vw; height: 100vh; background: #0099c4; }
 
@@ -25,6 +25,8 @@
     button:hover { background: #0369a1; }
     button.panel-btn { background: #f59e0b; color: #050b14; }
     button.panel-btn.approved { background: #22c55e; color: #050b14; }
+    button.del-mode { background: #334155; color: #fca5a5; border: 1px solid #ef4444; }
+    button.del-mode.active { background: #dc2626; color: #fff; }
 
     /* Bottom Status Hint */
     #hint {
@@ -41,17 +43,17 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px;
-      width: 440px; max-width: 94vw; padding: 18px;
+      width: 460px; max-width: 95vw; padding: 18px;
       box-shadow: 0 10px 35px rgba(0,0,0,0.8);
     }
     .modal-header {
       display: flex; justify-content: space-between; align-items: center;
       border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 12px;
     }
-    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 5px; margin-bottom: 14px; flex-wrap: wrap; }
     .tab-btn {
       flex: 1; background: #1e293b; color: #94a3b8; border: 1px solid #334155;
-      padding: 7px; border-radius: 6px; font-size: 12px; font-weight: 700;
+      padding: 7px 6px; border-radius: 6px; font-size: 11px; font-weight: 700;
     }
     .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
     .tab-content { display: none; }
@@ -62,7 +64,7 @@
     .user-row {
       display: flex; justify-content: space-between; align-items: center;
       background: #1e293b; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px;
-      font-size: 13px;
+      font-size: 13px; gap: 8px;
     }
     .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 4px; }
     .btn-approve { background: #10b981; color: #050b14; }
@@ -72,11 +74,68 @@
       padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #fca5a5;
     }
 
-    /* Map Labels */
-    .lbl-street { background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
-    .lbl-postal { background: rgba(250, 204, 21, 0.25); color: #fef08a; border: 1px solid #facc15; padding: 2px 6px; border-radius: 4px; font-weight: 900; font-size: 12px; text-shadow: 0 1px 3px #000; }
-    .lbl-station { background: #ef4444; color: #fff; border: 1px solid #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
-    .lbl-police { background: #1d4ed8; color: #fff; border: 1px solid #93c5fd; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    /* Clean Map Labels (No White Boxes) */
+    .map-text-street {
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0px    2px   4px rgba(0,0,0,0.9);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: inline-block;
+    }
+
+    .map-text-postal {
+      color: #fde047;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0px    2px   5px rgba(0,0,0,0.95);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: inline-block;
+    }
+
+    .map-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: inline-block;
+    }
+    .badge-police { background: #1e3a8a; color: #ffffff; border: 1.5px solid #60a5fa; }
+    .badge-fire { background: #991b1b; color: #ffffff; border: 1.5px solid #f87171; }
+    .badge-staging { background: #0f172a; color: #38bdf8; border: 1.5px solid #38bdf8; }
+
+    /* Highlight labels in red outline when Delete Mode is active */
+    .delete-mode-active .map-text-street,
+    .delete-mode-active .map-text-postal,
+    .delete-mode-active .map-badge {
+      outline: 2px dashed #ef4444;
+      outline-offset: 3px;
+    }
+
+    /* Hide street names when zoomed way out so map stays clean */
+    .zoom-out-hide .map-text-street { display: none; }
+    .zoom-out-hide .map-text-postal { font-size: 12px; }
   </style>
   <script>
     const leafletCss = document.createElement('link');
@@ -91,11 +150,12 @@
   <button class="panel-btn" id="panelBtn" onclick="openPanel()">🛡️ Staff Panel</button>
   <select id="pinType" onchange="updateHint()">
     <option value="street">🛣️ Street Name</option>
-    <option value="postalBox">📮 Postal Box (2-Click)</option>
+    <option value="postal">📮 Postal Number</option>
     <option value="police">🚓 Police / Sheriff / LHP</option>
     <option value="fire">🚒 Fire / EMS</option>
     <option value="staging">📍 Unmarked Staging Lot</option>
   </select>
+  <button class="del-mode" id="delModeBtn" style="display:none;" onclick="toggleDeleteMode()">🗑️ Delete Mode: OFF</button>
   <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="searchPins()" />
 </div>
 
@@ -111,8 +171,9 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" id="tabBtn-access" onclick="switchTab('access')">Access / Request</button>
+      <button class="tab-btn active" id="tabBtn-access" onclick="switchTab('access')">Access</button>
       <button class="tab-btn" id="tabBtn-approvals" onclick="switchTab('approvals')" style="display:none;">Approvals <span id="reqCount"></span></button>
+      <button class="tab-btn" id="tabBtn-manage" onclick="switchTab('manage')" style="display:none;">Delete Pins</button>
       <button class="tab-btn" id="tabBtn-export" onclick="switchTab('export')" style="display:none;">Export CAD</button>
     </div>
 
@@ -141,7 +202,15 @@
       <div id="approvalList" style="max-height:240px; overflow-y:auto;"></div>
     </div>
 
-    <!-- Tab 3: Export CAD JSON (Double-Locked Safety) -->
+    <!-- Tab 3: Manage & Delete Pins List -->
+    <div class="tab-content" id="tab-manage">
+      <div class="field">
+        <input type="text" id="manageFilter" placeholder="Filter pins by name or author..." onkeyup="renderManageList()" />
+      </div>
+      <div id="managePinList" style="max-height:240px; overflow-y:auto;"></div>
+    </div>
+
+    <!-- Tab 4: Export CAD JSON (Double-Locked Safety) -->
     <div class="tab-content" id="tab-export">
       <div class="safety-box">
         <strong>⚠️ SAFETY LOCK ACTIVE:</strong> Only export the final JSON once all streets, postals, and stations are verified. Exporting early may push incomplete data into the live CAD.
@@ -163,9 +232,8 @@
     const { initializeApp } = await import(fbBase + 'firebase-app.js');
     const { getDatabase, ref, push, set, update, onValue, remove } = await import(fbBase + 'firebase-database.js');
 
-    // PASSWORDS
-    const STAFF_PASS = "ESRP2026";   // Allows submitting an approval request
-    const ADMIN_PASS = "ADMIN2026";  // Master Admin: auto-approved + unlocks Export tab
+    const STAFF_PASS = "ESRP2026";
+    const ADMIN_PASS = "ADMIN2026";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
@@ -182,7 +250,7 @@
     const pinsRef = ref(db, 'leonida_map_pins');
     const usersRef = ref(db, 'map_staff_users');
 
-        const map = L.map('map', {
+    const map = L.map('map', {
       crs: L.CRS.Simple,
       minZoom: 2,
       maxZoom: 7,
@@ -208,7 +276,7 @@
       }
     });
 
-        new CleanTileLayer('', {
+    new CleanTileLayer('', {
       noWrap: true,
       tileSize: 256,
       minZoom: 2,
@@ -222,9 +290,20 @@
     map.fitBounds(mapBounds);
     map.setMaxBounds(mapBounds);
 
+    function updateZoomClasses() {
+      const container = document.getElementById('map');
+      if (map.getZoom() < 4) {
+        container.classList.add('zoom-out-hide');
+      } else {
+        container.classList.remove('zoom-out-hide');
+      }
+    }
+    map.on('zoomend', updateZoomClasses);
+    updateZoomClasses();
+
     const layers = {
       street: L.layerGroup().addTo(map),
-      postalBox: L.layerGroup().addTo(map),
+      postal: L.layerGroup().addTo(map),
       police: L.layerGroup().addTo(map),
       fire: L.layerGroup().addTo(map),
       staging: L.layerGroup().addTo(map)
@@ -232,13 +311,12 @@
 
     L.control.layers(null, {
       "🛣️ Streets": layers.street,
-      "📮 Postal Boxes": layers.postalBox,
+      "📮 Postals": layers.postal,
       "🚓 Police / Sheriff": layers.police,
       "🚒 Fire / EMS": layers.fire,
       "📍 Staging Lots": layers.staging
     }, { position: 'bottomright' }).addTo(map);
 
-    // Session & Approval Tracking
     let myUserId = localStorage.getItem('esrp_mapper_uid');
     if (!myUserId) {
       myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
@@ -247,23 +325,29 @@
 
     let allUsers = {};
     let allPins = {};
-    let boxCorner1 = null;
+    let deleteMode = false;
 
-    function getMyRecord() {
-      return allUsers[myUserId] || null;
-    }
+    function getMyRecord() { return allUsers[myUserId] || null; }
+    function canEdit() { const me = getMyRecord(); return me && (me.status === 'approved' || me.status === 'admin'); }
+    function isAdmin() { const me = getMyRecord(); return me && me.status === 'admin'; }
 
-    function canEdit() {
-      const me = getMyRecord();
-      return me && (me.status === 'approved' || me.status === 'admin');
-    }
+    window.toggleDeleteMode = () => {
+      if (!canEdit()) return;
+      deleteMode = !deleteMode;
+      const btn = document.getElementById('delModeBtn');
+      const mapEl = document.getElementById('map');
+      if (deleteMode) {
+        btn.classList.add('active');
+        btn.innerText = '🗑️ Delete Mode: ON';
+        mapEl.classList.add('delete-mode-active');
+      } else {
+        btn.classList.remove('active');
+        btn.innerText = '🗑️ Delete Mode: OFF';
+        mapEl.classList.remove('delete-mode-active');
+      }
+      updateHint();
+    };
 
-    function isAdmin() {
-      const me = getMyRecord();
-      return me && me.status === 'admin';
-    }
-
-    // Listen to live user approvals in Firebase
     onValue(usersRef, (snap) => {
       allUsers = snap.val() || {};
       refreshPanelUI();
@@ -273,10 +357,12 @@
     function refreshPanelUI() {
       const me = getMyRecord();
       const panelBtn = document.getElementById('panelBtn');
+      const delModeBtn = document.getElementById('delModeBtn');
       const formArea = document.getElementById('accessFormArea');
       const statusArea = document.getElementById('accessStatusArea');
       const statusText = document.getElementById('statusText');
       const tabApprovals = document.getElementById('tabBtn-approvals');
+      const tabManage = document.getElementById('tabBtn-manage');
       const tabExport = document.getElementById('tabBtn-export');
 
       const pendingCount = Object.values(allUsers).filter(u => u.status === 'pending').length;
@@ -285,9 +371,11 @@
       if (!me) {
         panelBtn.innerText = '🛡️ Staff Panel';
         panelBtn.classList.remove('approved');
+        delModeBtn.style.display = 'none';
         formArea.style.display = 'block';
         statusArea.style.display = 'none';
         tabApprovals.style.display = 'none';
+        tabManage.style.display = 'none';
         tabExport.style.display = 'none';
       } else {
         formArea.style.display = 'none';
@@ -296,20 +384,23 @@
         if (me.status === 'pending') {
           panelBtn.innerText = '⏳ Pending Approval';
           panelBtn.classList.remove('approved');
+          delModeBtn.style.display = 'none';
           statusText.innerHTML = `Signed in as <strong>${me.name}</strong>.<br><span style="color:#facc15;">Waiting for an approved staff member to approve your request...</span>`;
           tabApprovals.style.display = 'none';
+          tabManage.style.display = 'none';
           tabExport.style.display = 'none';
         } else {
           const badge = pendingCount > 0 ? ` • ${pendingCount} Pending` : '';
           panelBtn.innerText = me.status === 'admin' ? `👑 Staff Panel (${me.name}${badge})` : `🔓 Staff Panel (${me.name}${badge})`;
           panelBtn.classList.add('approved');
+          delModeBtn.style.display = 'inline-block';
           statusText.innerHTML = `Signed in as <strong>${me.name}</strong> (${me.status.toUpperCase()}).<br><span style="color:#4ade80;">Edit access is active!</span>`;
           tabApprovals.style.display = 'inline-block';
+          tabManage.style.display = 'inline-block';
           tabExport.style.display = isAdmin() ? 'inline-block' : 'none';
         }
       }
 
-      // Render Approvals List
       const listDiv = document.getElementById('approvalList');
       listDiv.innerHTML = '';
       const entries = Object.entries(allUsers);
@@ -333,7 +424,35 @@
       }
     }
 
-    window.openPanel = () => document.getElementById('staffModal').classList.add('open');
+    window.renderManageList = () => {
+      const listDiv = document.getElementById('managePinList');
+      if (!listDiv) return;
+      const q = (document.getElementById('manageFilter')?.value || '').toLowerCase();
+      listDiv.innerHTML = '';
+      const entries = Object.entries(allPins).reverse();
+      const filtered = entries.filter(([, p]) => !q || p.label.toLowerCase().includes(q) || (p.addedBy || '').toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        listDiv.innerHTML = '<p style="font-size:12px;color:#64748b;">No matching labels found.</p>';
+        return;
+      }
+      filtered.forEach(([id, p]) => {
+        const row = document.createElement('div');
+        row.className = 'user-row';
+        row.innerHTML = `<div><strong>${p.label}</strong> <span style="color:#94a3b8;font-size:11px;">(${p.type} • by ${p.addedBy || 'Staff'})</span></div>
+                         <button class="btn-sm btn-deny" onclick="deletePinById('${id}', '${p.label.replace(/'/g, "\\'")}')">Delete</button>`;
+        listDiv.appendChild(row);
+      });
+    };
+
+    window.deletePinById = (id, label) => {
+      if (!canEdit()) return;
+      if (confirm(`Delete "${label}"?`)) {
+        remove(ref(db, `leonida_map_pins/${id}`));
+      }
+    };
+
+    window.openPanel = () => { document.getElementById('staffModal').classList.add('open'); renderManageList(); };
     window.closePanel = () => document.getElementById('staffModal').classList.remove('open');
 
     window.switchTab = (tab) => {
@@ -341,6 +460,7 @@
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       document.getElementById('tabBtn-' + tab).classList.add('active');
       document.getElementById('tab-' + tab).classList.add('active');
+      if (tab === 'manage') renderManageList();
     };
 
     window.submitAccessRequest = () => {
@@ -359,7 +479,7 @@
 
     window.setUserStatus = (uid, status) => update(ref(db, `map_staff_users/${uid}`), { status });
     window.removeUser = (uid) => { if (confirm("Remove / revoke this user?")) remove(ref(db, `map_staff_users/${uid}`)); };
-    window.signOutMapper = () => { remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
+    window.signOutMapper = () => { deleteMode = false; remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
 
     window.checkExportUnlock = () => {
       const val = document.getElementById('exportConfirmInput').value.trim();
@@ -381,50 +501,28 @@
 
     window.updateHint = () => {
       const hint = document.getElementById('hint');
-      const type = document.getElementById('pinType').value;
-      boxCorner1 = null;
       if (!canEdit()) {
         hint.style.display = 'block';
         hint.innerText = 'View-Only Mode: Open "🛡️ Staff Panel" to request edit access.';
-      } else if (type === 'postalBox') {
+      } else if (deleteMode) {
         hint.style.display = 'block';
-        hint.innerText = 'POSTAL BOX MODE: Click the TOP-LEFT corner of the postal zone...';
+        hint.innerText = '🗑️ DELETE MODE ON: Click any label on the map to delete it immediately (adding is paused).';
       } else {
-        hint.style.display = 'none';
+        hint.style.display = 'block';
+        hint.innerText = 'Click anywhere on the map to place a label • Click any label (or use Delete Mode) to remove it.';
       }
     };
 
     map.on('click', (e) => {
-      if (!canEdit()) return;
+      if (!canEdit() || deleteMode) return;
       const author = getMyRecord().name;
       const type = document.getElementById('pinType').value;
       const lat = Number(e.latlng.lat.toFixed(4));
       const lng = Number(e.latlng.lng.toFixed(4));
 
-      if (type === 'postalBox') {
-        if (!boxCorner1) {
-          boxCorner1 = [lat, lng];
-          document.getElementById('hint').innerText = 'Now click the OPPOSITE (bottom-right) corner to finish the Postal Box...';
-          return;
-        } else {
-          const code = prompt("Enter Postal Code Number (e.g., 104):");
-          if (code && code.trim()) {
-            push(pinsRef, {
-              type: 'postalBox',
-              label: code.trim(),
-              bounds: [boxCorner1, [lat, lng]],
-              addedBy: author,
-              timestamp: Date.now()
-            });
-          }
-          boxCorner1 = null;
-          updateHint();
-          return;
-        }
-      }
-
       const prompts = {
         street: "Enter Street Name (e.g., Catalan Blvd):",
+        postal: "Enter Postal Number (e.g., 104):",
         police: "Enter Law Enforcement Station Name:",
         fire: "Enter Fire / EMS Station Name:",
         staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
@@ -445,6 +543,7 @@
     onValue(pinsRef, (snapshot) => {
       allPins = snapshot.val() || {};
       renderPins();
+      renderManageList();
     });
 
     function renderPins(filter = "") {
@@ -453,50 +552,40 @@
         if (filter && !pin.label.toLowerCase().includes(filter)) return;
 
         if (pin.type === 'postalBox' && pin.bounds) {
-          const rect = L.rectangle(pin.bounds, {
-            color: '#facc15',
-            weight: 1.5,
-            fillOpacity: 0.14
-          }).addTo(layers.postalBox);
-
-          rect.bindTooltip(pin.label, {
-            permanent: true,
-            direction: 'center',
-            className: 'lbl-postal'
-          });
-
-          rect.on('contextmenu', () => {
-            if (!canEdit()) return;
-            if (confirm(`Delete Postal Box "${pin.label}" (added by ${pin.addedBy})?`)) {
-              remove(ref(db, `leonida_map_pins/${id}`));
-            }
-          });
-          return;
+          const centerLat = (pin.bounds[0][0] + pin.bounds[1][0]) / 2;
+          const centerLng = (pin.bounds[0][1] + pin.bounds[1][1]) / 2;
+          pin = { ...pin, type: 'postal', lat: centerLat, lng: centerLng };
         }
 
         const targetLayer = layers[pin.type] || layers.street;
-        const cssClass = pin.type === 'street' ? 'lbl-street' :
-                         pin.type === 'police' ? 'lbl-police' : 'lbl-station';
-        const prefix = pin.type === 'police' ? '🚓 ' :
-                       pin.type === 'fire' ? '🚒 ' :
-                       pin.type === 'staging' ? '📍 ' : '';
+        let html = '';
 
-        const marker = L.circleMarker([pin.lat, pin.lng], {
-          radius: 6,
-          color: '#fff',
-          fillColor: pin.type === 'street' ? '#38bdf8' : pin.type === 'police' ? '#1d4ed8' : '#ef4444',
-          fillOpacity: 0.95
-        }).addTo(targetLayer);
+        if (pin.type === 'street') {
+          html = `<div class="map-text-street">${pin.label}</div>`;
+        } else if (pin.type === 'postal') {
+          html = `<div class="map-text-postal">${pin.label}</div>`;
+        } else if (pin.type === 'police') {
+          html = `<div class="map-badge badge-police">🚓 ${pin.label}</div>`;
+        } else if (pin.type === 'fire') {
+          html = `<div class="map-badge badge-fire">🚒 ${pin.label}</div>`;
+        } else {
+          html = `<div class="map-badge badge-staging">📍 ${pin.label}</div>`;
+        }
 
-        marker.bindTooltip(`${prefix}${pin.label}`, {
-          permanent: true,
-          direction: 'top',
-          className: cssClass
+        const icon = L.divIcon({
+          html,
+          className: '',
+          iconSize: [0, 0]
         });
 
-        marker.on('click', () => {
+        const marker = L.marker([pin.lat, pin.lng], { icon }).addTo(targetLayer);
+
+        marker.on('click', (ev) => {
+          L.DomEvent.stopPropagation(ev);
           if (!canEdit()) return;
-          if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
+          if (deleteMode) {
+            remove(ref(db, `leonida_map_pins/${id}`));
+          } else if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
             remove(ref(db, `leonida_map_pins/${id}`));
           }
         });
