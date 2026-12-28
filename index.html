@@ -88,94 +88,95 @@
       padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #fca5a5;
     }
 
-    /* Clean Map Labels (Zoom-Scaled: Small When Zoomed Out, Bigger When Zoomed In) */
+    /* Clean Map Labels */
     .map-text-street {
       color: #ffffff;
       font-weight: 800;
+      font-size: 14px;
       letter-spacing: 0.4px;
       text-transform: uppercase;
       white-space: nowrap;
       text-shadow:
-        -1px -1px 0 #000,
-         1px -1px 0 #000,
-        -1px  1px 0 #000,
-         1px  1px 0 #000,
-         0px  1.5px 3px rgba(0,0,0,0.95);
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0px    2px   4px rgba(0,0,0,0.95);
       cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
-      transition: font-size 0.15s ease;
+      transition: transform 0.15s ease;
     }
 
     .map-text-postal {
       color: #fde047;
       font-weight: 900;
+      font-size: 16px;
       letter-spacing: 0.5px;
       white-space: nowrap;
       text-shadow:
-        -1px -1px 0 #000,
-         1px -1px 0 #000,
-        -1px  1px 0 #000,
-         1px  1px 0 #000,
-         0px  1.5px 4px rgba(0,0,0,0.95);
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0px    2px   5px rgba(0,0,0,0.95);
       cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
-      transition: font-size 0.15s ease;
+      transition: transform 0.15s ease;
+    }
+
+    .map-text-postal.postal-large {
+      font-size: 24px;
+      letter-spacing: 1px;
     }
 
     .map-badge {
-      padding: 2px 6px;
-      border-radius: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
       font-weight: 800;
+      font-size: 13px;
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(0,0,0,0.85);
       cursor: grab;
       transform: translate(-50%, -50%);
       display: inline-block;
-      transition: font-size 0.15s ease, padding 0.15s ease;
+      transition: transform 0.15s ease;
     }
-    .badge-police { background: #1e3a8a; color: #ffffff; border: 1px solid #60a5fa; }
-    .badge-fire { background: #991b1b; color: #ffffff; border: 1px solid #f87171; }
-    .badge-staging { background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; }
+    .badge-police { background: #1e3a8a; color: #ffffff; border: 1.5px solid #60a5fa; }
+    .badge-fire { background: #991b1b; color: #ffffff; border: 1.5px solid #f87171; }
+    .badge-staging { background: #0f172a; color: #38bdf8; border: 1.5px solid #38bdf8; }
 
-    /* True Zoom Scaling (Shrinks smoothly with map + hides dense postals when zoomed out) */
+    /* True Zoom Scaling (Shrinks smoothly with map + prevents yellow pile-ups) */
     .z-2 .map-text-street,
-    .z-2 .map-text-postal { display: none; }
+    .z-2 .map-text-postal,
+    .z-2 .map-text-postal.postal-large { display: none; }
     .z-2 .map-badge { transform: translate(-50%, -50%) scale(0.35); }
 
     .z-3 .map-text-street,
     .z-3 .map-text-postal { display: none; }
+    .z-3 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.65); }
     .z-3 .map-badge { transform: translate(-50%, -50%) scale(0.5); }
 
     .z-4 .map-text-street { display: none; }
     .z-4 .map-text-postal { transform: translate(-50%, -50%) scale(0.55); opacity: 0.85; }
+    .z-4 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
     .z-4 .map-badge { transform: translate(-50%, -50%) scale(0.7); }
 
     .z-5 .map-text-street { transform: translate(-50%, -50%) scale(0.75); }
     .z-5 .map-text-postal { transform: translate(-50%, -50%) scale(0.8); }
+    .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
     .z-5 .map-badge { transform: translate(-50%, -50%) scale(0.85); }
 
     .z-6 .map-text-street, .z-7 .map-text-street { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
-    .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
-
-        /* Large Landmark Postals (Airport, Military Base, Major Districts) */
-    .map-text-postal.postal-large {
-      font-size: 24px;
-      color: #fde047;
-      letter-spacing: 1px;
-    }
-    .z-2 .map-text-postal.postal-large { display: none; }
-    .z-3 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.65); }
-    .z-4 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
-    .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
     .z-6 .map-text-postal.postal-large, .z-7 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.35); }
+    .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
 
     /* Pulse highlight when jumped to from search */
     @keyframes pulsePin {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 0px #38bdf8); }
-      50% { transform: translate(-50%, -50%) scale(1.45); filter: drop-shadow(0 0 12px #38bdf8); }
+      0%, 100% { filter: drop-shadow(0 0 0px #38bdf8); }
+      50% { filter: drop-shadow(0 0 14px #38bdf8); color: #38bdf8; }
     }
     .pin-highlight { animation: pulsePin 0.7s ease-in-out 3; color: #38bdf8 !important; }
 
@@ -205,6 +206,10 @@
     <option value="police">🚓 Police / Sheriff / LHP</option>
     <option value="fire">🚒 Fire / EMS</option>
     <option value="staging">📍 Unmarked Staging Lot</option>
+  </select>
+  <select id="postalSize" style="display:none;">
+    <option value="normal">Size: Normal</option>
+    <option value="large">Size: Large (Base/Airport)</option>
   </select>
   <button class="del-mode" id="delModeBtn" style="display:none;" onclick="toggleDeleteMode()">🗑️ Delete Mode: OFF</button>
   <div class="search-wrap">
@@ -483,10 +488,10 @@
     window.renderManageList = () => {
       const listDiv = document.getElementById('managePinList');
       if (!listDiv) return;
-      const q = (document.getElementById('manageFilter')?.value || '').toLowerCase();
+      const q = String(document.getElementById('manageFilter')?.value || '').toLowerCase();
       listDiv.innerHTML = '';
       const entries = Object.entries(allPins).reverse();
-      const filtered = entries.filter(([, p]) => !q || p.label.toLowerCase().includes(q) || (p.addedBy || '').toLowerCase().includes(q));
+      const filtered = entries.filter(([, p]) => !q || String(p.label || '').toLowerCase().includes(q) || String(p.addedBy || '').toLowerCase().includes(q));
 
       if (filtered.length === 0) {
         listDiv.innerHTML = '<p style="font-size:12px;color:#64748b;">No matching labels found.</p>';
@@ -495,8 +500,9 @@
       filtered.forEach(([id, p]) => {
         const row = document.createElement('div');
         row.className = 'user-row';
+        const safeLabel = String(p.label || '').replace(/'/g, "\\'");
         row.innerHTML = `<div style="cursor:pointer;" onclick="jumpToPin('${id}'); closePanel();"><strong>${p.label}</strong> <span style="color:#94a3b8;font-size:11px;">(${p.type} • by ${p.addedBy || 'Staff'})</span></div>
-                         <button class="btn-sm btn-deny" onclick="deletePinById('${id}', '${p.label.replace(/'/g, "\\'")}')">Delete</button>`;
+                         <button class="btn-sm btn-deny" onclick="deletePinById('${id}', '${safeLabel}')">Delete</button>`;
         listDiv.appendChild(row);
       });
     };
@@ -557,6 +563,9 @@
 
     window.updateHint = () => {
       const hint = document.getElementById('hint');
+      const pinTypeVal = document.getElementById('pinType').value;
+      document.getElementById('postalSize').style.display = pinTypeVal === 'postal' ? 'inline-block' : 'none';
+
       if (!canEdit()) {
         hint.style.display = 'block';
         hint.innerText = 'View-Only Mode: Open "🛡️ Staff Panel" to request edit access.';
@@ -565,11 +574,10 @@
         hint.innerText = '🗑️ DELETE MODE ON: Click any label on the map to delete it immediately.';
       } else {
         hint.style.display = 'block';
-        hint.innerText = 'Click map to place • Drag any tag to move it • Click tag to rename or delete.';
+        hint.innerText = 'Click map to place • Drag any tag to move it • Click tag to edit, resize, or delete.';
       }
     };
 
-    // Helper: formats 1-999 as 001-999, keeps 1000+ as-is, and validates 1 to 10000
     function formatPostalCode(raw) {
       const cleaned = String(raw || '').trim();
       if (!/^\d+$/.test(cleaned)) return null;
@@ -578,7 +586,6 @@
       return num < 1000 ? String(num).padStart(3, '0') : String(num);
     }
 
-    // Helper: finds an existing postal pin matching the formatted code
     function findDuplicatePostal(formattedCode, ignoreId = null) {
       return Object.entries(allPins).find(([id, p]) => {
         if (id === ignoreId) return false;
@@ -607,8 +614,8 @@
       if (!rawInput || !rawInput.trim()) return;
 
       let finalLabel = rawInput.trim();
+      const postalSize = type === 'postal' ? document.getElementById('postalSize').value : 'normal';
 
-      // Enforce 001-10000 formatting & block duplicate postals
       if (type === 'postal') {
         const formatted = formatPostalCode(finalLabel);
         if (!formatted) {
@@ -629,6 +636,7 @@
       push(pinsRef, {
         type,
         label: finalLabel,
+        size: postalSize,
         lat,
         lng,
         addedBy: author,
@@ -661,7 +669,8 @@
         if (pin.type === 'street') {
           html = `<div class="map-text-street${hlClass}">${pin.label}</div>`;
         } else if (pin.type === 'postal') {
-          html = `<div class="map-text-postal${hlClass}">${pin.label}</div>`;
+          const szClass = pin.size === 'large' ? ' postal-large' : '';
+          html = `<div class="map-text-postal${szClass}${hlClass}">${pin.label}</div>`;
         } else if (pin.type === 'police') {
           html = `<div class="map-badge badge-police${hlClass}">🚓 ${pin.label}</div>`;
         } else if (pin.type === 'fire') {
@@ -683,7 +692,6 @@
 
         markerRegistry[id] = { marker, pin };
 
-        // Drag to move tag & auto-save new coordinates
         marker.on('dragend', () => {
           const pos = marker.getLatLng();
           update(ref(db, `leonida_map_pins/${id}`), {
@@ -693,7 +701,6 @@
           });
         });
 
-        // Click tag to rename or delete
         marker.on('click', (ev) => {
           L.DomEvent.stopPropagation(ev);
           if (!canEdit()) return;
@@ -701,11 +708,16 @@
             remove(ref(db, `leonida_map_pins/${id}`));
             return;
           }
-          const newText = prompt(`Edit "${pin.label}" (or type DELETE to remove):`, pin.label);
+          const hintExtra = pin.type === 'postal' ? 'type LARGE, NORMAL, new number, or DELETE' : 'type new name or DELETE';
+          const newText = prompt(`Edit "${pin.label}" (${hintExtra}):`, pin.label);
           if (newText === null) return;
-          if (newText.trim().toUpperCase() === 'DELETE') {
+          const cleanCmd = newText.trim().toUpperCase();
+
+          if (cleanCmd === 'DELETE') {
             remove(ref(db, `leonida_map_pins/${id}`));
-          } else if (newText.trim() && newText.trim() !== pin.label) {
+          } else if (pin.type === 'postal' && (cleanCmd === 'LARGE' || cleanCmd === 'NORMAL')) {
+            update(ref(db, `leonida_map_pins/${id}`), { size: cleanCmd.toLowerCase() });
+          } else if (newText.trim() && newText.trim() !== String(pin.label)) {
             let updatedLabel = newText.trim();
             if (pin.type === 'postal') {
               const formatted = formatPostalCode(updatedLabel);
@@ -725,8 +737,6 @@
       });
     }
 
-    // Search with instant autocomplete dropdown + auto-fly on Enter or click
-    // Search with instant autocomplete dropdown + auto-fly on Enter or click
     window.handleSearchInput = (e) => {
       const q = String(document.getElementById('searchBox').value || '').trim().toLowerCase();
       const box = document.getElementById('searchResults');
@@ -739,7 +749,6 @@
         String(p.label || '').toLowerCase().includes(q)
       );
 
-      // Exact postal/street match goes first
       matches.sort((a, b) => {
         const aExact = String(a[1].label || '').toLowerCase() === q ? 0 : 1;
         const bExact = String(b[1].label || '').toLowerCase() === q ? 0 : 1;
