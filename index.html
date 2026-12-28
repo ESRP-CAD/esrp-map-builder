@@ -13,7 +13,7 @@
       z-index: 1000; background: rgba(15, 23, 42, 0.95);
       border: 1px solid #38bdf8; border-radius: 10px; padding: 8px 14px;
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); max-width: 95vw;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); max-width: 96vw;
     }
     select, input, button {
       padding: 7px 10px; border-radius: 6px; border: 1px solid #475569;
@@ -22,8 +22,16 @@
     button { background: #0284c7; border: none; font-weight: 700; cursor: pointer; }
     button:hover { background: #0369a1; }
     button.export { background: #10b981; color: #050b14; }
+    button.lock { background: #f59e0b; color: #050b14; }
+    button.lock.unlocked { background: #22c55e; color: #050b14; }
+    #hint {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569;
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #38bdf8;
+      display: none;
+    }
     .lbl-street { background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
-    .lbl-postal { background: #facc15; color: #000; border: 1px solid #000; padding: 2px 5px; border-radius: 4px; font-weight: 900; font-size: 11px; }
+    .lbl-postal { background: rgba(250, 204, 21, 0.25); color: #fef08a; border: 1px solid #facc15; padding: 2px 6px; border-radius: 4px; font-weight: 900; font-size: 12px; text-shadow: 0 1px 3px #000; }
     .lbl-station { background: #ef4444; color: #fff; border: 1px solid #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
     .lbl-police { background: #1d4ed8; color: #fff; border: 1px solid #93c5fd; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
   </style>
@@ -37,9 +45,10 @@
 <body>
 
 <div class="toolbar">
-  <select id="pinType">
+  <button class="lock" id="lockBtn" onclick="toggleStaffLock()">🔒 Staff Unlock</button>
+  <select id="pinType" onchange="updateHint()">
     <option value="street">🛣️ Street Name</option>
-    <option value="postal">📮 Postal Code</option>
+    <option value="postalBox">📮 Postal Box (2-Click)</option>
     <option value="police">🚓 Police / Sheriff / LHP</option>
     <option value="fire">🚒 Fire / EMS</option>
     <option value="staging">📍 Unmarked Staging Lot</option>
@@ -47,7 +56,7 @@
   <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="searchPins()" />
   <button class="export" onclick="exportCADJson()">Export CAD JSON</button>
 </div>
-
+<div id="hint"></div>
 <div id="map"></div>
 
 <script>
@@ -57,6 +66,9 @@
     const fbBase = 'https://www.gstatic' + '.com/firebasejs/10.12.0/';
     const { initializeApp } = await import(fbBase + 'firebase-app.js');
     const { getDatabase, ref, push, onValue, remove } = await import(fbBase + 'firebase-database.js');
+
+    // CHANGE THIS PASSWORD TO WHATEVER YOU WANT FOR YOUR STAFF
+    const STAFF_PASS = "ESRP2026";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
@@ -72,31 +84,45 @@
     const db = getDatabase(app);
     const pinsRef = ref(db, 'leonida_map_pins');
 
-const map = L.map('map', {
-  crs: L.CRS.Simple,
-  minZoom: 2,
-  maxZoom: 5,
-  maxBoundsViscosity: 1.0
-});
-const southWest = map.unproject([0, 8192], 5);
-const northEast = map.unproject([5869, 0], 5);
-const mapBounds = new L.LatLngBounds(southWest, northEast);
+    const map = L.map('map', {
+      crs: L.CRS.Simple,
+      minZoom: 2,
+      maxZoom: 5,
+      maxBoundsViscosity: 1.0
+    });
 
-L.tileLayer('tiles/{z}/{x}/{y}.jpg', {
-  noWrap: true,
-  tileSize: 256,
-  minZoom: 2,
-  maxZoom: 5,
-  bounds: mapBounds
-}).addTo(map);
-map.fitBounds(mapBounds);
-map.setMaxBounds(mapBounds);
+    const imgW = 5869, imgH = 8192, maxZ = 5;
+    const southWest = map.unproject([0, imgH], maxZ);
+    const northEast = map.unproject([imgW, 0], maxZ);
+    const mapBounds = new L.LatLngBounds(southWest, northEast);
 
+    // Custom tile loader that strictly blocks out-of-bounds ghost tiles
+    const CleanTileLayer = L.TileLayer.extend({
+      getTileUrl: function(coords) {
+        const scale = Math.pow(2, maxZ - coords.z);
+        const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
+        const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
+        if (coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
+          return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        }
+        return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
+      }
+    });
 
+    new CleanTileLayer('', {
+      noWrap: true,
+      tileSize: 256,
+      minZoom: 2,
+      maxZoom: 5,
+      bounds: mapBounds
+    }).addTo(map);
+
+    map.fitBounds(mapBounds);
+    map.setMaxBounds(mapBounds);
 
     const layers = {
       street: L.layerGroup().addTo(map),
-      postal: L.layerGroup().addTo(map),
+      postalBox: L.layerGroup().addTo(map),
       police: L.layerGroup().addTo(map),
       fire: L.layerGroup().addTo(map),
       staging: L.layerGroup().addTo(map)
@@ -104,24 +130,96 @@ map.setMaxBounds(mapBounds);
 
     L.control.layers(null, {
       "🛣️ Streets": layers.street,
-      "📮 Postals": layers.postal,
+      "📮 Postal Boxes": layers.postalBox,
       "🚓 Police / Sheriff": layers.police,
       "🚒 Fire / EMS": layers.fire,
       "📍 Staging Lots": layers.staging
     }, { position: 'bottomright' }).addTo(map);
 
+    let isUnlocked = localStorage.getItem('esrp_staff_unlocked') === 'true';
+    let author = localStorage.getItem('mapper_name') || 'Staff';
+    let boxCorner1 = null;
     let allPins = {};
-    let author = localStorage.getItem('mapper_name');
-    if (!author) {
-      author = prompt("Enter your Discord / Staff Name:") || "Staff";
-      localStorage.setItem('mapper_name', author);
+
+    function refreshLockUI() {
+      const btn = document.getElementById('lockBtn');
+      if (isUnlocked) {
+        btn.innerText = `🔓 Unlocked (${author})`;
+        btn.classList.add('unlocked');
+      } else {
+        btn.innerText = '🔒 Staff Unlock';
+        btn.classList.remove('unlocked');
+      }
+      updateHint();
     }
 
-    map.on('click', (e) => {
+    window.toggleStaffLock = () => {
+      if (isUnlocked) {
+        isUnlocked = false;
+        localStorage.removeItem('esrp_staff_unlocked');
+        refreshLockUI();
+        return;
+      }
+      const pass = prompt("Enter Staff Map Passcode:");
+      if (pass === STAFF_PASS) {
+        isUnlocked = true;
+        localStorage.setItem('esrp_staff_unlocked', 'true');
+        const name = prompt("Enter your Discord / Staff Name:", author);
+        if (name && name.trim()) {
+          author = name.trim();
+          localStorage.setItem('mapper_name', author);
+        }
+        refreshLockUI();
+      } else if (pass !== null) {
+        alert("Incorrect passcode. Map remains in View-Only mode.");
+      }
+    };
+
+    window.updateHint = () => {
+      const hint = document.getElementById('hint');
       const type = document.getElementById('pinType').value;
+      boxCorner1 = null;
+      if (!isUnlocked) {
+        hint.style.display = 'block';
+        hint.innerText = 'View-Only Mode: Click "🔒 Staff Unlock" at top-left to add or edit pins.';
+      } else if (type === 'postalBox') {
+        hint.style.display = 'block';
+        hint.innerText = 'POSTAL BOX MODE: Click the TOP-LEFT corner of the postal zone...';
+      } else {
+        hint.style.display = 'none';
+      }
+    };
+
+    map.on('click', (e) => {
+      if (!isUnlocked) return;
+      const type = document.getElementById('pinType').value;
+      const lat = Number(e.latlng.lat.toFixed(4));
+      const lng = Number(e.latlng.lng.toFixed(4));
+
+      if (type === 'postalBox') {
+        if (!boxCorner1) {
+          boxCorner1 = [lat, lng];
+          document.getElementById('hint').innerText = 'Now click the OPPOSITE (bottom-right) corner to finish the Postal Box...';
+          return;
+        } else {
+          const code = prompt("Enter Postal Code Number (e.g., 104):");
+          if (code && code.trim()) {
+            push(pinsRef, {
+              type: 'postalBox',
+              label: code.trim(),
+              bounds: [boxCorner1, [lat, lng]],
+              addedBy: author,
+              timestamp: Date.now()
+            });
+          }
+          boxCorner1 = null;
+          updateHint();
+          return;
+        }
+      }
+
       const prompts = {
         street: "Enter Street Name (e.g., Catalan Blvd):",
-        postal: "Enter Postal Code (e.g., 104):",
         police: "Enter Law Enforcement Station Name:",
         fire: "Enter Fire / EMS Station Name:",
         staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
@@ -132,8 +230,8 @@ map.setMaxBounds(mapBounds);
       push(pinsRef, {
         type,
         label: label.trim(),
-        lat: Number(e.latlng.lat.toFixed(4)),
-        lng: Number(e.latlng.lng.toFixed(4)),
+        lat,
+        lng,
         addedBy: author,
         timestamp: Date.now()
       });
@@ -149,18 +247,39 @@ map.setMaxBounds(mapBounds);
       Object.entries(allPins).forEach(([id, pin]) => {
         if (filter && !pin.label.toLowerCase().includes(filter)) return;
 
+        if (pin.type === 'postalBox' && pin.bounds) {
+          const rect = L.rectangle(pin.bounds, {
+            color: '#facc15',
+            weight: 1.5,
+            fillOpacity: 0.14
+          }).addTo(layers.postalBox);
+
+          rect.bindTooltip(pin.label, {
+            permanent: true,
+            direction: 'center',
+            className: 'lbl-postal'
+          });
+
+          rect.on('contextmenu', () => {
+            if (!isUnlocked) return;
+            if (confirm(`Delete Postal Box "${pin.label}" (added by ${pin.addedBy})?`)) {
+              remove(ref(db, `leonida_map_pins/${id}`));
+            }
+          });
+          return;
+        }
+
         const targetLayer = layers[pin.type] || layers.street;
-        const cssClass = pin.type === 'postal' ? 'lbl-postal' :
-                         pin.type === 'street' ? 'lbl-street' :
+        const cssClass = pin.type === 'street' ? 'lbl-street' :
                          pin.type === 'police' ? 'lbl-police' : 'lbl-station';
         const prefix = pin.type === 'police' ? '🚓 ' :
                        pin.type === 'fire' ? '🚒 ' :
                        pin.type === 'staging' ? '📍 ' : '';
 
         const marker = L.circleMarker([pin.lat, pin.lng], {
-          radius: pin.type === 'postal' ? 5 : 6,
+          radius: 6,
           color: '#fff',
-          fillColor: pin.type === 'postal' ? '#facc15' : pin.type === 'street' ? '#38bdf8' : pin.type === 'police' ? '#1d4ed8' : '#ef4444',
+          fillColor: pin.type === 'street' ? '#38bdf8' : pin.type === 'police' ? '#1d4ed8' : '#ef4444',
           fillOpacity: 0.95
         }).addTo(targetLayer);
 
@@ -171,6 +290,7 @@ map.setMaxBounds(mapBounds);
         });
 
         marker.on('click', () => {
+          if (!isUnlocked) return;
           if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
             remove(ref(db, `leonida_map_pins/${id}`));
           }
@@ -191,6 +311,8 @@ map.setMaxBounds(mapBounds);
       a.download = 'esrp-leonida-cad-map.json';
       a.click();
     };
+
+    refreshLockUI();
   };
   document.body.appendChild(leafletScript);
 </script>
