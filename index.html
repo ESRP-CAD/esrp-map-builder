@@ -101,7 +101,7 @@ const CleanTileLayer = L.TileLayer.extend({
     const scale = Math.pow(2, maxZ - coords.z);
     const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
     const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
-    if (coords.z < 3 || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
+if (coords.z < 3 || (coords.x === 0 && coords.y === 0) || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
       return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     }
     return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
