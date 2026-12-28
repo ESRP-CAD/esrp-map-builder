@@ -557,6 +557,25 @@
       }
     };
 
+    // Helper: formats 1-999 as 001-999, keeps 1000+ as-is, and validates 1 to 10000
+    function formatPostalCode(raw) {
+      const cleaned = String(raw || '').trim();
+      if (!/^\d+$/.test(cleaned)) return null;
+      const num = parseInt(cleaned, 10);
+      if (num < 1 || num > 10000) return null;
+      return num < 1000 ? String(num).padStart(3, '0') : String(num);
+    }
+
+    // Helper: finds an existing postal pin matching the formatted code
+    function findDuplicatePostal(formattedCode, ignoreId = null) {
+      return Object.entries(allPins).find(([id, p]) => {
+        if (id === ignoreId) return false;
+        if (p.type !== 'postal' && p.type !== 'postalBox') return false;
+        const existing = formatPostalCode(p.label) || String(p.label || '').trim();
+        return existing === formattedCode;
+      });
+    }
+
     map.on('click', (e) => {
       document.getElementById('searchResults').style.display = 'none';
       if (!canEdit() || deleteMode) return;
@@ -567,17 +586,37 @@
 
       const prompts = {
         street: "Enter Street Name (e.g., Catalan Blvd):",
-        postal: "Enter Postal Number (e.g., 104):",
+        postal: "Enter Postal Number (001 - 10000):",
         police: "Enter Law Enforcement Station Name:",
         fire: "Enter Fire / EMS Station Name:",
         staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
       };
-      const label = prompt(prompts[type]);
-      if (!label || !label.trim()) return;
+      const rawInput = prompt(prompts[type]);
+      if (!rawInput || !rawInput.trim()) return;
+
+      let finalLabel = rawInput.trim();
+
+      // Enforce 001-10000 formatting & block duplicate postals
+      if (type === 'postal') {
+        const formatted = formatPostalCode(finalLabel);
+        if (!formatted) {
+          alert("Invalid postal number. Enter a number between 001 and 10000.");
+          return;
+        }
+        const dup = findDuplicatePostal(formatted);
+        if (dup) {
+          const [dupId, dupPin] = dup;
+          if (confirm(`Postal ${formatted} is already on the map (placed by ${dupPin.addedBy || 'Staff'}).\n\nClick OK to jump to ${formatted}, or Cancel to stay here.`)) {
+            jumpToPin(dupId);
+          }
+          return;
+        }
+        finalLabel = formatted;
+      }
 
       push(pinsRef, {
         type,
-        label: label.trim(),
+        label: finalLabel,
         lat,
         lng,
         addedBy: author,
@@ -655,7 +694,20 @@
           if (newText.trim().toUpperCase() === 'DELETE') {
             remove(ref(db, `leonida_map_pins/${id}`));
           } else if (newText.trim() && newText.trim() !== pin.label) {
-            update(ref(db, `leonida_map_pins/${id}`), { label: newText.trim() });
+            let updatedLabel = newText.trim();
+            if (pin.type === 'postal') {
+              const formatted = formatPostalCode(updatedLabel);
+              if (!formatted) {
+                alert("Invalid postal number. Enter a number between 001 and 10000.");
+                return;
+              }
+              if (findDuplicatePostal(formatted, id)) {
+                alert(`Postal ${formatted} already exists on the map!`);
+                return;
+              }
+              updatedLabel = formatted;
+            }
+            update(ref(db, `leonida_map_pins/${id}`), { label: updatedLabel });
           }
         });
       });
