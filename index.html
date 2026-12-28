@@ -182,10 +182,10 @@
     const pinsRef = ref(db, 'leonida_map_pins');
     const usersRef = ref(db, 'map_staff_users');
 
-    const map = L.map('map', {
+        const map = L.map('map', {
       crs: L.CRS.Simple,
       minZoom: 2,
-      maxZoom: 5,
+      maxZoom: 7,
       maxBoundsViscosity: 1.0
     });
 
@@ -208,12 +208,13 @@
       }
     });
 
-    new CleanTileLayer('', {
+        new CleanTileLayer('', {
       noWrap: true,
       tileSize: 256,
       minZoom: 2,
       minNativeZoom: 3,
-      maxZoom: 5,
+      maxNativeZoom: 5,
+      maxZoom: 7,
       bounds: mapBounds,
       zIndex: 2
     }).addTo(map);
