@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ESRP Leonida Collaborative Map Builder</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
+<script>
+  const lCss = document.createElement('link');
+  lCss.rel = 'stylesheet';
+  lCss.href = 'https://unpkg' + '.com/leaflet@1.9.4/dist/leaflet.css';
+  document.head.appendChild(lCss);
+</script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0099c4; color: #fff; overflow: hidden; }
@@ -309,29 +314,32 @@
     </div>
   </div>
 </div>
+<script>
+  const lJs = document.createElement('script');
+  lJs.src = 'https://unpkg' + '.com/leaflet@1.9.4/dist/leaflet.js';
+  lJs.onload = async () => {
+    const fb = 'https://www.gstatic' + '.com/firebasejs/10.12.0/';
+    const { initializeApp } = await import(fb + 'firebase-app.js');
+    const { getDatabase, ref, push, set, update, onValue, remove } = await import(fb + 'firebase-database.js');
 
-<script src="https://unpkg.com"></script>
-<script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getDatabase, ref, push, set, update, onValue, remove } from "https://gstatic.com";
+    const STAFF_PASS = "ESRP2026";
+    const ADMIN_PASS = "ADMIN2026";
 
-  const STAFF_PASS = "ESRP2026";
-  const ADMIN_PASS = "ADMIN2026";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
+      authDomain: "esrp-map-builder.firebaseapp" + ".com",
+      databaseURL: "https://esrp-map-builder-default-rtdb.firebaseio" + ".com",
+      projectId: "esrp-map-builder",
+      storageBucket: "esrp-map-builder.firebasestorage.app",
+      messagingSenderId: "294025962423",
+      appId: "1:294025962423:web:544e5913524b9787277e32"
+    };
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
-    authDomain: "firebaseapp.com",
-    databaseURL: "https://firebaseio.com",
-    projectId: "esrp-map-builder",
-    storageBucket: "esrp-map-builder.firebasestorage.app",
-    messagingSenderId: "294025962423",
-    appId: "1:294025962423:web:544e5913524b9787277e32"
-  };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const pinsRef = ref(db, 'leonida_map_pins');
+    const usersRef = ref(db, 'map_staff_users');
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  const pinsRef = ref(db, 'leonida_map_pins');
-  const usersRef = ref(db, 'map_staff_users');
 
   const map = L.map('map', {
     crs: L.CRS.Simple,
@@ -1008,6 +1016,8 @@
 
   refreshPanelUI();
   updateHint();
+};
+document.body.appendChild(lJs);
 </script>
 </body>
 </html>
