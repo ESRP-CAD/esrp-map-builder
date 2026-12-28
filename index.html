@@ -84,38 +84,38 @@
     const db = getDatabase(app);
     const pinsRef = ref(db, 'leonida_map_pins');
 
-    const map = L.map('map', {
-      crs: L.CRS.Simple,
-      minZoom: 3,
-      maxZoom: 5,
-      maxBoundsViscosity: 1.0
-    });
+const map = L.map('map', {
+  crs: L.CRS.Simple,
+  minZoom: 2,
+  maxZoom: 5,
+  maxBoundsViscosity: 1.0
+});
 
-    const imgW = 5869, imgH = 8192, maxZ = 5;
-    const southWest = map.unproject([0, imgH], maxZ);
-    const northEast = map.unproject([imgW, 0], maxZ);
-    const mapBounds = new L.LatLngBounds(southWest, northEast);
+const imgW = 5869, imgH = 8192, maxZ = 5;
+const southWest = map.unproject([0, imgH], maxZ);
+const northEast = map.unproject([imgW, 0], maxZ);
+const mapBounds = new L.LatLngBounds(southWest, northEast);
 
-    // Custom tile loader that strictly blocks out-of-bounds ghost tiles
-    const CleanTileLayer = L.TileLayer.extend({
-      getTileUrl: function(coords) {
-        const scale = Math.pow(2, maxZ - coords.z);
-        const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
-        const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
-        if (coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
-          return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-        }
-        return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
-      }
-    });
+const CleanTileLayer = L.TileLayer.extend({
+  getTileUrl: function(coords) {
+    const scale = Math.pow(2, maxZ - coords.z);
+    const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
+    const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
+    if (coords.z < 3 || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
+      return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    }
+    return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
+  }
+});
 
-    new CleanTileLayer('', {
-      noWrap: true,
-      tileSize: 256,
-      minZoom: 3,
-      maxZoom: 5,
-      bounds: mapBounds
-    }).addTo(map);
+new CleanTileLayer('', {
+  noWrap: true,
+  tileSize: 256,
+  minZoom: 2,
+  minNativeZoom: 3,
+  maxZoom: 5,
+  bounds: mapBounds
+}).addTo(map);
 
     map.fitBounds(mapBounds);
     map.setMaxBounds(mapBounds);
