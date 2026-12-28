@@ -837,16 +837,67 @@
         });
         const zLabelMarker = L.marker(center, { icon: zLabelIcon }).addTo(layers.zone);
 
+        let editingHandles = null;
+
         const handleZoneClick = (ev) => {
           L.DomEvent.stopPropagation(ev);
           if (!canEdit()) return;
           if (deleteMode) { remove(ref(db, `leonida_map_pins/${id}`)); return; }
-          const newName = prompt(`Edit Zone "${pin.label}" (type new name or DELETE to remove):`, pin.label);
-          if (newName === null) return;
-          if (newName.trim().toUpperCase() === 'DELETE') {
+
+          const choice = prompt(
+            `Zone: "${pin.label}"\n\n` +
+            `• Type a COLOR: blue, green, yellow, orange, red, purple, pink\n` +
+            `• Type SHAPE to drag & adjust corner points\n` +
+            `• Type a NEW NAME to rename\n` +
+            `• Type DELETE to remove:`,
+            pin.label
+          );
+          if (choice === null) return;
+          const cmd = choice.trim().toLowerCase();
+
+          const colorMap = {
+            blue: '#38bdf8',
+            green: '#22c55e',
+            yellow: '#facc15',
+            orange: '#f97316',
+            red: '#ef4444',
+            purple: '#a855f7',
+            pink: '#ec4899'
+          };
+
+          if (cmd === 'delete') {
             remove(ref(db, `leonida_map_pins/${id}`));
-          } else if (newName.trim() && newName.trim() !== pin.label) {
-            update(ref(db, `leonida_map_pins/${id}`), { label: newName.trim() });
+          } else if (colorMap[cmd]) {
+            update(ref(db, `leonida_map_pins/${id}`), { color: colorMap[cmd] });
+          } else if (cmd === 'shape') {
+            if (editingHandles) return;
+            editingHandles = L.layerGroup().addTo(map);
+            const pts = [...pin.points];
+            pts.forEach((pt, idx) => {
+              const handle = L.marker(pt, {
+                draggable: true,
+                icon: L.divIcon({
+                  html: `<div style="width:12px;height:12px;background:#fff;border:2px solid #000;border-radius:50%;transform:translate(-50%,-50%);cursor:move;"></div>`,
+                  className: '',
+                  iconSize: [0, 0]
+                })
+              }).addTo(editingHandles);
+
+              handle.on('drag', () => {
+                const p = handle.getLatLng();
+                pts[idx] = [Number(p.lat.toFixed(4)), Number(p.lng.toFixed(4))];
+                poly.setLatLngs(pts);
+              });
+
+              handle.on('dragend', () => {
+                update(ref(db, `leonida_map_pins/${id}`), { points: pts });
+                map.removeLayer(editingHandles);
+                editingHandles = null;
+              });
+            });
+            alert("Drag any white corner dot to adjust the zone—it saves automatically when you release it!");
+          } else if (choice.trim() && choice.trim() !== pin.label) {
+            update(ref(db, `leonida_map_pins/${id}`), { label: choice.trim() });
           }
         };
 
