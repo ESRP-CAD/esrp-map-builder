@@ -695,7 +695,7 @@
         : `ZONE MODE (${zonePoints.length} points): Keep clicking along curves, then click the GREEN starting dot (or Finish Zone) to close.`;
     } else {
       hint.style.display = 'block';
-      hint.innerText = 'Click map to place • Drag any tag to move it • Click tag to edit or delete.';
+      hint.innerText = 'Left-click anywhere to place • Right-click any tag or zone to edit, move, or delete.';
     }
   };
 
@@ -812,14 +812,13 @@
       return `<div class="shield-state${hlClass}"><div class="sh-top">SR ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
     }
   }
-
   function renderPins() {
     Object.values(layers).forEach(l => l.clearLayers());
-    const editable = canEdit() && !deleteMode;
 
     Object.entries(allPins).forEach(([id, pin]) => {
       const hlClass = highlightedPinId === id ? ' pin-highlight' : '';
 
+      // 1. Curved District Zones (Left-click passes through so you can place postals inside; Right-click edits)
       if (pin.type === 'zone' && Array.isArray(pin.points) && pin.points.length >= 3) {
         const zColor = pin.color || '#38bdf8';
         const poly = L.polygon(pin.points, {
@@ -839,8 +838,9 @@
 
         let editingHandles = null;
 
-        const handleZoneClick = (ev) => {
+        const handleZoneRightClick = (ev) => {
           L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
           if (!canEdit()) return;
           if (deleteMode) { remove(ref(db, `leonida_map_pins/${id}`)); return; }
 
@@ -901,11 +901,22 @@
           }
         };
 
-        poly.on('click', handleZoneClick);
-        zLabelMarker.on('click', handleZoneClick);
+        poly.on('contextmenu', handleZoneRightClick);
+        zLabelMarker.on('contextmenu', handleZoneRightClick);
+
+        // Allow left-clicking in Delete Mode to delete
+        const handleZoneLeftClick = (ev) => {
+          if (canEdit() && deleteMode) {
+            L.DomEvent.stopPropagation(ev);
+            remove(ref(db, `leonida_map_pins/${id}`));
+          }
+        };
+        poly.on('click', handleZoneLeftClick);
+        zLabelMarker.on('click', handleZoneLeftClick);
         return;
       }
 
+      // Legacy postalBox support
       if (pin.type === 'postalBox' && pin.bounds) {
         const centerLat = (pin.bounds[0][0] + pin.bounds[1][0]) / 2;
         const centerLng = (pin.bounds[0][1] + pin.bounds[1][1]) / 2;
@@ -931,10 +942,12 @@
       }
 
       const icon = L.divIcon({ html, className: '', iconSize: [0, 0] });
-      const marker = L.marker([pin.lat, pin.lng], { icon, draggable: editable }).addTo(targetLayer);
+      // Locked by default so panning never accidentally moves markers
+      const marker = L.marker([pin.lat, pin.lng], { icon, draggable: false }).addTo(targetLayer);
 
       marker.on('dragend', () => {
         const pos = marker.getLatLng();
+        marker.dragging.disable();
         update(ref(db, `leonida_map_pins/${id}`), {
           lat: Number(pos.lat.toFixed(4)),
           lng: Number(pos.lng.toFixed(4)),
@@ -942,16 +955,45 @@
         });
       });
 
+      // Left-click deletes ONLY if Delete Mode is ON; otherwise lets you place pins cleanly
       marker.on('click', (ev) => {
+        if (canEdit() && deleteMode) {
+          L.DomEvent.stopPropagation(ev);
+          remove(ref(db, `leonida_map_pins/${id}`));
+        }
+      });
+
+      // Right-click opens Edit / Move / Delete options
+      marker.on('contextmenu', (ev) => {
         L.DomEvent.stopPropagation(ev);
+        L.DomEvent.preventDefault(ev);
         if (!canEdit()) return;
         if (deleteMode) { remove(ref(db, `leonida_map_pins/${id}`)); return; }
 
         if (pin.type === 'mile') {
-          const action = prompt(`Edit "${pin.label}" (type new Mile number, or DELETE to remove):`, pin.mile || '');
+          const action = prompt(
+            `Edit "${pin.label}"\n` +
+            `• Type MOVE to drag this shield to a new spot\n` +
+            `• Type a new Mile number (e.g., 24)\n` +
+            `• Type INTERSTATE, US, or STATE to switch shield\n` +
+            `• Type DELETE to remove:`,
+            pin.mile || ''
+          );
           if (action === null) return;
-          if (action.trim().toUpperCase() === 'DELETE') {
+          const cmd = action.trim().toUpperCase();
+
+          if (cmd === 'DELETE') {
             remove(ref(db, `leonida_map_pins/${id}`));
+          } else if (cmd === 'MOVE') {
+            marker.dragging.enable();
+            alert(`Drag "${pin.label}" to its new spot—it will lock automatically when you drop it!`);
+          } else if (cmd === 'INTERSTATE' || cmd === 'US' || cmd === 'STATE') {
+            const newType = cmd.toLowerCase();
+            const prefix = newType === 'interstate' ? 'Interstate' : newType === 'us' ? 'U.S. Route' : 'State Route';
+            update(ref(db, `leonida_map_pins/${id}`), {
+              highwayType: newType,
+              label: `${prefix} ${pin.route} Mile ${pin.mile}`
+            });
           } else if (action.trim()) {
             const newMile = action.trim();
             const prefix = pin.highwayType === 'interstate' ? 'Interstate' : pin.highwayType === 'us' ? 'U.S. Route' : 'State Route';
@@ -963,13 +1005,18 @@
           return;
         }
 
-        const hintExtra = pin.type === 'postal' ? 'type LARGE, NORMAL, new number, or DELETE' : 'type new name or DELETE';
-        const newText = prompt(`Edit "${pin.label}" (${hintExtra}):`, pin.label);
+        const hintExtra = pin.type === 'postal'
+          ? 'Type MOVE, LARGE, NORMAL, a new number, or DELETE'
+          : 'Type MOVE, a new name, or DELETE';
+        const newText = prompt(`Edit "${pin.label}"\n(${hintExtra}):`, pin.label);
         if (newText === null) return;
         const cleanCmd = newText.trim().toUpperCase();
 
         if (cleanCmd === 'DELETE') {
           remove(ref(db, `leonida_map_pins/${id}`));
+        } else if (cleanCmd === 'MOVE') {
+          marker.dragging.enable();
+          alert(`Drag "${pin.label}" to its new spot—it will lock automatically when you drop it!`);
         } else if (pin.type === 'postal' && (cleanCmd === 'LARGE' || cleanCmd === 'NORMAL')) {
           update(ref(db, `leonida_map_pins/${id}`), { size: cleanCmd.toLowerCase() });
         } else if (newText.trim() && newText.trim() !== String(pin.label)) {
