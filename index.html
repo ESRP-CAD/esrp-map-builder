@@ -662,16 +662,27 @@
     }
 
     // Search with instant autocomplete dropdown + auto-fly on Enter or click
+    // Search with instant autocomplete dropdown + auto-fly on Enter or click
     window.handleSearchInput = (e) => {
-      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+      const q = String(document.getElementById('searchBox').value || '').trim().toLowerCase();
       const box = document.getElementById('searchResults');
       if (!q) {
         box.style.display = 'none';
         return;
       }
 
-      const matches = Object.entries(allPins).filter(([, p]) => p.label.toLowerCase().includes(q));
-      if (e.key === 'Enter' && matches.length > 0) {
+      const matches = Object.entries(allPins).filter(([, p]) =>
+        String(p.label || '').toLowerCase().includes(q)
+      );
+
+      // Exact postal/street match goes first
+      matches.sort((a, b) => {
+        const aExact = String(a[1].label || '').toLowerCase() === q ? 0 : 1;
+        const bExact = String(b[1].label || '').toLowerCase() === q ? 0 : 1;
+        return aExact - bExact;
+      });
+
+      if (e && e.key === 'Enter' && matches.length > 0) {
         jumpToPin(matches[0][0]);
         box.style.display = 'none';
         return;
@@ -681,19 +692,28 @@
         box.innerHTML = '<div class="search-item" style="color:#64748b;">No matching street or postal</div>';
       } else {
         box.innerHTML = matches.slice(0, 12).map(([id, p]) => {
-          const tag = p.type === 'postal' ? '📮 Postal' : p.type === 'street' ? '🛣️ Street' : '📍 Pin';
-          return `<div class="search-item" onclick="jumpToPin('${id}')"><strong>${p.label}</strong><span style="color:#94a3b8;">${tag}</span></div>`;
+          const tag = (p.type === 'postal' || p.type === 'postalBox') ? '📮 Postal' : p.type === 'street' ? '🛣️ Street' : '📍 Pin';
+          return `<div class="search-item" onmousedown="jumpToPin('${id}')"><strong>${p.label}</strong><span style="color:#94a3b8;">${tag}</span></div>`;
         }).join('');
       }
       box.style.display = 'block';
     };
 
     window.jumpToPin = (id) => {
-      const entry = markerRegistry[id];
-      if (!entry) return;
+      const rawPin = allPins[id];
+      if (!rawPin) return;
       document.getElementById('searchResults').style.display = 'none';
-      const targetZoom = entry.pin.type === 'street' ? 6 : 5;
-      map.flyTo([entry.pin.lat, entry.pin.lng], Math.max(map.getZoom(), targetZoom), { duration: 0.9 });
+
+      let lat = rawPin.lat;
+      let lng = rawPin.lng;
+      if (rawPin.type === 'postalBox' && rawPin.bounds) {
+        lat = (rawPin.bounds[0][0] + rawPin.bounds[1][0]) / 2;
+        lng = (rawPin.bounds[0][1] + rawPin.bounds[1][1]) / 2;
+      }
+
+      const targetZoom = rawPin.type === 'street' ? 6 : 5;
+      map.flyTo([lat, lng], Math.max(map.getZoom(), targetZoom), { duration: 0.8 });
+
       highlightedPinId = id;
       renderPins();
       setTimeout(() => {
