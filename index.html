@@ -6,8 +6,10 @@
   <title>ESRP Leonida Collaborative Map Builder</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: #091322; color: #fff; overflow: hidden; }
-    #map { width: 100vw; height: 100vh; background: #091322; }
+    body { background: #0099c4; color: #fff; overflow: hidden; }
+    #map { width: 100vw; height: 100vh; background: #0099c4; }
+
+    /* Top Toolbar */
     .toolbar {
       position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
       z-index: 1000; background: rgba(15, 23, 42, 0.95);
@@ -21,15 +23,56 @@
     }
     button { background: #0284c7; border: none; font-weight: 700; cursor: pointer; }
     button:hover { background: #0369a1; }
-    button.export { background: #10b981; color: #050b14; }
-    button.lock { background: #f59e0b; color: #050b14; }
-    button.lock.unlocked { background: #22c55e; color: #050b14; }
+    button.panel-btn { background: #f59e0b; color: #050b14; }
+    button.panel-btn.approved { background: #22c55e; color: #050b14; }
+
+    /* Bottom Status Hint */
     #hint {
       position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
       z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569;
       padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #38bdf8;
-      display: none;
     }
+
+    /* Staff Panel Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 2000; align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px;
+      width: 440px; max-width: 94vw; padding: 18px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.8);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 12px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+      padding: 7px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    }
+    .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .field input { width: 100%; }
+    .user-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #1e293b; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 4px; }
+    .btn-approve { background: #10b981; color: #050b14; }
+    .btn-deny { background: #ef4444; color: #fff; }
+    .safety-box {
+      background: rgba(239, 68, 68, 0.12); border: 1px solid #ef4444;
+      padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #fca5a5;
+    }
+
+    /* Map Labels */
     .lbl-street { background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
     .lbl-postal { background: rgba(250, 204, 21, 0.25); color: #fef08a; border: 1px solid #facc15; padding: 2px 6px; border-radius: 4px; font-weight: 900; font-size: 12px; text-shadow: 0 1px 3px #000; }
     .lbl-station { background: #ef4444; color: #fff; border: 1px solid #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
@@ -45,7 +88,7 @@
 <body>
 
 <div class="toolbar">
-  <button class="lock" id="lockBtn" onclick="toggleStaffLock()">🔒 Staff Unlock</button>
+  <button class="panel-btn" id="panelBtn" onclick="openPanel()">🛡️ Staff Panel</button>
   <select id="pinType" onchange="updateHint()">
     <option value="street">🛣️ Street Name</option>
     <option value="postalBox">📮 Postal Box (2-Click)</option>
@@ -54,10 +97,63 @@
     <option value="staging">📍 Unmarked Staging Lot</option>
   </select>
   <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="searchPins()" />
-  <button class="export" onclick="exportCADJson()">Export CAD JSON</button>
 </div>
+
 <div id="hint"></div>
 <div id="map"></div>
+
+<!-- Staff Panel Modal -->
+<div class="modal-backdrop" id="staffModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong style="font-size:15px;">🛡️ ESRP Map Staff Panel</strong>
+      <button class="btn-sm btn-deny" onclick="closePanel()">✕ Close</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtn-access" onclick="switchTab('access')">Access / Request</button>
+      <button class="tab-btn" id="tabBtn-approvals" onclick="switchTab('approvals')" style="display:none;">Approvals <span id="reqCount"></span></button>
+      <button class="tab-btn" id="tabBtn-export" onclick="switchTab('export')" style="display:none;">Export CAD</button>
+    </div>
+
+    <!-- Tab 1: Request Access / Status -->
+    <div class="tab-content active" id="tab-access">
+      <div id="accessFormArea">
+        <div class="field">
+          <label>Your Discord / Staff Name</label>
+          <input type="text" id="reqName" placeholder="e.g., Officer Miller" />
+        </div>
+        <div class="field">
+          <label>Staff Access Password (or Master Admin Passcode)</label>
+          <input type="password" id="reqPass" placeholder="Enter password..." />
+        </div>
+        <button style="width:100%;margin-top:4px;" onclick="submitAccessRequest()">Submit Access Request</button>
+      </div>
+      <div id="accessStatusArea" style="display:none; text-align:center; padding:10px 0;">
+        <p id="statusText" style="margin-bottom:12px; font-size:14px;"></p>
+        <button class="btn-sm btn-deny" onclick="signOutMapper()">Sign Out / Switch User</button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Live Approvals (Visible to Approved Staff & Master Admin) -->
+    <div class="tab-content" id="tab-approvals">
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Approve staff members who entered the valid passcode:</p>
+      <div id="approvalList" style="max-height:240px; overflow-y:auto;"></div>
+    </div>
+
+    <!-- Tab 3: Export CAD JSON (Double-Locked Safety) -->
+    <div class="tab-content" id="tab-export">
+      <div class="safety-box">
+        <strong>⚠️ SAFETY LOCK ACTIVE:</strong> Only export the final JSON once all streets, postals, and stations are verified. Exporting early may push incomplete data into the live CAD.
+      </div>
+      <div class="field">
+        <label>Type <strong>EXPORT</strong> below to unlock download:</label>
+        <input type="text" id="exportConfirmInput" placeholder="Type EXPORT here..." onkeyup="checkExportUnlock()" />
+      </div>
+      <button id="realExportBtn" disabled style="width:100%; background:#475569; cursor:not-allowed;" onclick="exportCADJson()">🔒 Download CAD JSON (Locked)</button>
+    </div>
+  </div>
+</div>
 
 <script>
   const leafletScript = document.createElement('script');
@@ -65,10 +161,11 @@
   leafletScript.onload = async () => {
     const fbBase = 'https://www.gstatic' + '.com/firebasejs/10.12.0/';
     const { initializeApp } = await import(fbBase + 'firebase-app.js');
-    const { getDatabase, ref, push, onValue, remove } = await import(fbBase + 'firebase-database.js');
+    const { getDatabase, ref, push, set, update, onValue, remove } = await import(fbBase + 'firebase-database.js');
 
-    // CHANGE THIS PASSWORD TO WHATEVER YOU WANT FOR YOUR STAFF
-    const STAFF_PASS = "ESRP2026";
+    // PASSWORDS
+    const STAFF_PASS = "ESRP2026";   // Allows submitting an approval request
+    const ADMIN_PASS = "ADMIN2026";  // Master Admin: auto-approved + unlocks Export tab
 
     const firebaseConfig = {
       apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
@@ -83,44 +180,46 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const pinsRef = ref(db, 'leonida_map_pins');
+    const usersRef = ref(db, 'map_staff_users');
 
-const map = L.map('map', {
-  crs: L.CRS.Simple,
-  minZoom: 2,
-  maxZoom: 5,
-  maxBoundsViscosity: 1.0
-});
+    const map = L.map('map', {
+      crs: L.CRS.Simple,
+      minZoom: 2,
+      maxZoom: 5,
+      maxBoundsViscosity: 1.0
+    });
 
-const imgW = 5869, imgH = 8192, maxZ = 5;
-const southWest = map.unproject([0, imgH], maxZ);
-const northEast = map.unproject([imgW, 0], maxZ);
-const mapBounds = new L.LatLngBounds(southWest, northEast);
+    const imgW = 5869, imgH = 8192, maxZ = 5;
+    const southWest = map.unproject([0, imgH], maxZ);
+    const northEast = map.unproject([imgW, 0], maxZ);
+    const mapBounds = new L.LatLngBounds(southWest, northEast);
 
-const CleanTileLayer = L.TileLayer.extend({
-  getTileUrl: function(coords) {
-    const scale = Math.pow(2, maxZ - coords.z);
-    const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
-    const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
-if (coords.z < 3 || (coords.x === 0 && coords.y === 0 && coords.z < 5) || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
-      return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    }
-    return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
-  }
-});
+    L.imageOverlay('leonida-ready.jpg', mapBounds, { zIndex: 1 }).addTo(map);
 
-new CleanTileLayer('', {
-  noWrap: true,
-  tileSize: 256,
-  minZoom: 2,
-  minNativeZoom: 3,
-  maxZoom: 5,
-  bounds: mapBounds
-}).addTo(map);
+    const CleanTileLayer = L.TileLayer.extend({
+      getTileUrl: function(coords) {
+        const scale = Math.pow(2, maxZ - coords.z);
+        const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
+        const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
+        if (coords.z < 3 || (coords.x === 0 && coords.y === 0 && coords.z < 5) || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
+          return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        }
+        return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
+      }
+    });
+
+    new CleanTileLayer('', {
+      noWrap: true,
+      tileSize: 256,
+      minZoom: 2,
+      minNativeZoom: 3,
+      maxZoom: 5,
+      bounds: mapBounds,
+      zIndex: 2
+    }).addTo(map);
 
     map.fitBounds(mapBounds);
     map.setMaxBounds(mapBounds);
-    L.imageOverlay('leonida-ready.jpg', mapBounds, { zIndex: 1 }).addTo(map);
-
 
     const layers = {
       street: L.layerGroup().addTo(map),
@@ -138,42 +237,144 @@ new CleanTileLayer('', {
       "📍 Staging Lots": layers.staging
     }, { position: 'bottomright' }).addTo(map);
 
-    let isUnlocked = localStorage.getItem('esrp_staff_unlocked') === 'true';
-    let author = localStorage.getItem('mapper_name') || 'Staff';
-    let boxCorner1 = null;
-    let allPins = {};
-
-    function refreshLockUI() {
-      const btn = document.getElementById('lockBtn');
-      if (isUnlocked) {
-        btn.innerText = `🔓 Unlocked (${author})`;
-        btn.classList.add('unlocked');
-      } else {
-        btn.innerText = '🔒 Staff Unlock';
-        btn.classList.remove('unlocked');
-      }
-      updateHint();
+    // Session & Approval Tracking
+    let myUserId = localStorage.getItem('esrp_mapper_uid');
+    if (!myUserId) {
+      myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem('esrp_mapper_uid', myUserId);
     }
 
-    window.toggleStaffLock = () => {
-      if (isUnlocked) {
-        isUnlocked = false;
-        localStorage.removeItem('esrp_staff_unlocked');
-        refreshLockUI();
-        return;
-      }
-      const pass = prompt("Enter Staff Map Passcode:");
-      if (pass === STAFF_PASS) {
-        isUnlocked = true;
-        localStorage.setItem('esrp_staff_unlocked', 'true');
-        const name = prompt("Enter your Discord / Staff Name:", author);
-        if (name && name.trim()) {
-          author = name.trim();
-          localStorage.setItem('mapper_name', author);
+    let allUsers = {};
+    let allPins = {};
+    let boxCorner1 = null;
+
+    function getMyRecord() {
+      return allUsers[myUserId] || null;
+    }
+
+    function canEdit() {
+      const me = getMyRecord();
+      return me && (me.status === 'approved' || me.status === 'admin');
+    }
+
+    function isAdmin() {
+      const me = getMyRecord();
+      return me && me.status === 'admin';
+    }
+
+    // Listen to live user approvals in Firebase
+    onValue(usersRef, (snap) => {
+      allUsers = snap.val() || {};
+      refreshPanelUI();
+      updateHint();
+    });
+
+    function refreshPanelUI() {
+      const me = getMyRecord();
+      const panelBtn = document.getElementById('panelBtn');
+      const formArea = document.getElementById('accessFormArea');
+      const statusArea = document.getElementById('accessStatusArea');
+      const statusText = document.getElementById('statusText');
+      const tabApprovals = document.getElementById('tabBtn-approvals');
+      const tabExport = document.getElementById('tabBtn-export');
+
+      const pendingCount = Object.values(allUsers).filter(u => u.status === 'pending').length;
+      document.getElementById('reqCount').innerText = pendingCount > 0 ? `(${pendingCount})` : '';
+
+      if (!me) {
+        panelBtn.innerText = '🛡️ Staff Panel';
+        panelBtn.classList.remove('approved');
+        formArea.style.display = 'block';
+        statusArea.style.display = 'none';
+        tabApprovals.style.display = 'none';
+        tabExport.style.display = 'none';
+      } else {
+        formArea.style.display = 'none';
+        statusArea.style.display = 'block';
+
+        if (me.status === 'pending') {
+          panelBtn.innerText = '⏳ Pending Approval';
+          panelBtn.classList.remove('approved');
+          statusText.innerHTML = `Signed in as <strong>${me.name}</strong>.<br><span style="color:#facc15;">Waiting for an approved staff member to approve your request...</span>`;
+          tabApprovals.style.display = 'none';
+          tabExport.style.display = 'none';
+        } else {
+          const badge = pendingCount > 0 ? ` • ${pendingCount} Pending` : '';
+          panelBtn.innerText = me.status === 'admin' ? `👑 Staff Panel (${me.name}${badge})` : `🔓 Staff Panel (${me.name}${badge})`;
+          panelBtn.classList.add('approved');
+          statusText.innerHTML = `Signed in as <strong>${me.name}</strong> (${me.status.toUpperCase()}).<br><span style="color:#4ade80;">Edit access is active!</span>`;
+          tabApprovals.style.display = 'inline-block';
+          tabExport.style.display = isAdmin() ? 'inline-block' : 'none';
         }
-        refreshLockUI();
-      } else if (pass !== null) {
-        alert("Incorrect passcode. Map remains in View-Only mode.");
+      }
+
+      // Render Approvals List
+      const listDiv = document.getElementById('approvalList');
+      listDiv.innerHTML = '';
+      const entries = Object.entries(allUsers);
+      if (entries.length === 0) {
+        listDiv.innerHTML = '<p style="font-size:12px;color:#64748b;">No requests yet.</p>';
+      } else {
+        entries.forEach(([uid, u]) => {
+          const row = document.createElement('div');
+          row.className = 'user-row';
+          const badgeColor = u.status === 'admin' ? '#c084fc' : u.status === 'approved' ? '#4ade80' : '#facc15';
+          let actions = '';
+          if (u.status === 'pending') {
+            actions = `<button class="btn-sm btn-approve" onclick="setUserStatus('${uid}', 'approved')">Approve</button>
+                       <button class="btn-sm btn-deny" onclick="removeUser('${uid}')">Deny</button>`;
+          } else if (u.status === 'approved' && uid !== myUserId) {
+            actions = `<button class="btn-sm btn-deny" onclick="removeUser('${uid}')">Revoke</button>`;
+          }
+          row.innerHTML = `<div><strong>${u.name}</strong> <span style="color:${badgeColor};font-size:11px;">[${u.status.toUpperCase()}]</span></div><div style="display:flex;gap:4px;">${actions}</div>`;
+          listDiv.appendChild(row);
+        });
+      }
+    }
+
+    window.openPanel = () => document.getElementById('staffModal').classList.add('open');
+    window.closePanel = () => document.getElementById('staffModal').classList.remove('open');
+
+    window.switchTab = (tab) => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById('tabBtn-' + tab).classList.add('active');
+      document.getElementById('tab-' + tab).classList.add('active');
+    };
+
+    window.submitAccessRequest = () => {
+      const name = document.getElementById('reqName').value.trim();
+      const pass = document.getElementById('reqPass').value;
+      if (!name) return alert("Enter your Discord / Staff Name.");
+
+      if (pass === ADMIN_PASS) {
+        set(ref(db, `map_staff_users/${myUserId}`), { name, status: 'admin', timestamp: Date.now() });
+      } else if (pass === STAFF_PASS) {
+        set(ref(db, `map_staff_users/${myUserId}`), { name, status: 'pending', timestamp: Date.now() });
+      } else {
+        alert("Invalid password.");
+      }
+    };
+
+    window.setUserStatus = (uid, status) => update(ref(db, `map_staff_users/${uid}`), { status });
+    window.removeUser = (uid) => { if (confirm("Remove / revoke this user?")) remove(ref(db, `map_staff_users/${uid}`)); };
+    window.signOutMapper = () => { remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
+
+    window.checkExportUnlock = () => {
+      const val = document.getElementById('exportConfirmInput').value.trim();
+      const btn = document.getElementById('realExportBtn');
+      if (val === 'EXPORT') {
+        btn.disabled = false;
+        btn.style.background = '#10b981';
+        btn.style.color = '#050b14';
+        btn.style.cursor = 'pointer';
+        btn.innerText = '✅ Download CAD JSON Now';
+      } else {
+        btn.disabled = true;
+        btn.style.background = '#475569';
+        btn.style.color = '#fff';
+        btn.style.cursor = 'not-allowed';
+        btn.innerText = '🔒 Download CAD JSON (Locked)';
       }
     };
 
@@ -181,9 +382,9 @@ new CleanTileLayer('', {
       const hint = document.getElementById('hint');
       const type = document.getElementById('pinType').value;
       boxCorner1 = null;
-      if (!isUnlocked) {
+      if (!canEdit()) {
         hint.style.display = 'block';
-        hint.innerText = 'View-Only Mode: Click "🔒 Staff Unlock" at top-left to add or edit pins.';
+        hint.innerText = 'View-Only Mode: Open "🛡️ Staff Panel" to request edit access.';
       } else if (type === 'postalBox') {
         hint.style.display = 'block';
         hint.innerText = 'POSTAL BOX MODE: Click the TOP-LEFT corner of the postal zone...';
@@ -193,7 +394,8 @@ new CleanTileLayer('', {
     };
 
     map.on('click', (e) => {
-      if (!isUnlocked) return;
+      if (!canEdit()) return;
+      const author = getMyRecord().name;
       const type = document.getElementById('pinType').value;
       const lat = Number(e.latlng.lat.toFixed(4));
       const lng = Number(e.latlng.lng.toFixed(4));
@@ -263,7 +465,7 @@ new CleanTileLayer('', {
           });
 
           rect.on('contextmenu', () => {
-            if (!isUnlocked) return;
+            if (!canEdit()) return;
             if (confirm(`Delete Postal Box "${pin.label}" (added by ${pin.addedBy})?`)) {
               remove(ref(db, `leonida_map_pins/${id}`));
             }
@@ -292,7 +494,7 @@ new CleanTileLayer('', {
         });
 
         marker.on('click', () => {
-          if (!isUnlocked) return;
+          if (!canEdit()) return;
           if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
             remove(ref(db, `leonida_map_pins/${id}`));
           }
@@ -306,15 +508,19 @@ new CleanTileLayer('', {
     };
 
     window.exportCADJson = () => {
+      if (!isAdmin()) return;
       const list = Object.values(allPins);
       const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'esrp-leonida-cad-map.json';
       a.click();
+      document.getElementById('exportConfirmInput').value = '';
+      checkExportUnlock();
     };
 
-    refreshLockUI();
+    refreshPanelUI();
+    updateHint();
   };
   document.body.appendChild(leafletScript);
 </script>
