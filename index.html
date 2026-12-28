@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESRP Leonida Collaborative Map Builder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #091322; color: #fff; overflow: hidden; }
+    #map { width: 100vw; height: 100vh; background: #091322; }
+    .toolbar {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 1000; background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #38bdf8; border-radius: 10px; padding: 8px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); max-width: 95vw;
+    }
+    select, input, button {
+      padding: 7px 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #1e293b; color: #fff; font-size: 13px;
+    }
+    button { background: #0284c7; border: none; font-weight: 700; cursor: pointer; }
+    button:hover { background: #0369a1; }
+    button.export { background: #10b981; color: #050b14; }
+    .lbl-street { background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .lbl-postal { background: #facc15; color: #000; border: 1px solid #000; padding: 2px 5px; border-radius: 4px; font-weight: 900; font-size: 11px; }
+    .lbl-station { background: #ef4444; color: #fff; border: 1px solid #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .lbl-police { background: #1d4ed8; color: #fff; border: 1px solid #93c5fd; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+  </style>
+  <script>
+    const leafletCss = document.createElement('link');
+    leafletCss.rel = 'stylesheet';
+    leafletCss.href = 'https://unpkg' + '.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(leafletCss);
+  </script>
+</head>
+<body>
+
+<div class="toolbar">
+  <select id="pinType">
+    <option value="street">🛣️ Street Name</option>
+    <option value="postal">📮 Postal Code</option>
+    <option value="police">🚓 Police / Sheriff / LHP</option>
+    <option value="fire">🚒 Fire / EMS</option>
+    <option value="staging">📍 Unmarked Staging Lot</option>
+  </select>
+  <input type="text" id="searchBox" placeholder="Search street or postal..." onkeyup="searchPins()" />
+  <button class="export" onclick="exportCADJson()">Export CAD JSON</button>
+</div>
+
+<div id="map"></div>
+
+<script>
+  const leafletScript = document.createElement('script');
+  leafletScript.src = 'https://unpkg' + '.com/leaflet@1.9.4/dist/leaflet.js';
+  leafletScript.onload = async () => {
+    const fbBase = 'https://www.gstatic' + '.com/firebasejs/10.12.0/';
+    const { initializeApp } = await import(fbBase + 'firebase-app.js');
+    const { getDatabase, ref, push, onValue, remove } = await import(fbBase + 'firebase-database.js');
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDlj0-zUqKBaBp7tvHLknqpLznnQEj5JH0",
+      authDomain: "esrp-map-builder.firebaseapp" + ".com",
+      databaseURL: "https://esrp-map-builder-default-rtdb.firebaseio" + ".com",
+      projectId: "esrp-map-builder",
+      storageBucket: "esrp-map-builder.firebasestorage.app",
+      messagingSenderId: "294025962423",
+      appId: "1:294025962423:web:544e5913524b9787277e32"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const pinsRef = ref(db, 'leonida_map_pins');
+
+    const map = L.map('map', { crs: L.CRS.Simple, minZoom: 0, maxZoom: 5 });
+    L.tileLayer('tiles/{z}/{x}/{y}.jpg', {
+      noWrap: true,
+      tileSize: 256,
+      minZoom: 0,
+      maxZoom: 5
+    }).addTo(map);
+    map.setView([-128, 92], 2);
+
+    const layers = {
+      street: L.layerGroup().addTo(map),
+      postal: L.layerGroup().addTo(map),
+      police: L.layerGroup().addTo(map),
+      fire: L.layerGroup().addTo(map),
+      staging: L.layerGroup().addTo(map)
+    };
+
+    L.control.layers(null, {
+      "🛣️ Streets": layers.street,
+      "📮 Postals": layers.postal,
+      "🚓 Police / Sheriff": layers.police,
+      "🚒 Fire / EMS": layers.fire,
+      "📍 Staging Lots": layers.staging
+    }, { position: 'bottomright' }).addTo(map);
+
+    let allPins = {};
+    let author = localStorage.getItem('mapper_name');
+    if (!author) {
+      author = prompt("Enter your Discord / Staff Name:") || "Staff";
+      localStorage.setItem('mapper_name', author);
+    }
+
+    map.on('click', (e) => {
+      const type = document.getElementById('pinType').value;
+      const prompts = {
+        street: "Enter Street Name (e.g., Catalan Blvd):",
+        postal: "Enter Postal Code (e.g., 104):",
+        police: "Enter Law Enforcement Station Name:",
+        fire: "Enter Fire / EMS Station Name:",
+        staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
+      };
+      const label = prompt(prompts[type]);
+      if (!label || !label.trim()) return;
+
+      push(pinsRef, {
+        type,
+        label: label.trim(),
+        lat: Number(e.latlng.lat.toFixed(4)),
+        lng: Number(e.latlng.lng.toFixed(4)),
+        addedBy: author,
+        timestamp: Date.now()
+      });
+    });
+
+    onValue(pinsRef, (snapshot) => {
+      allPins = snapshot.val() || {};
+      renderPins();
+    });
+
+    function renderPins(filter = "") {
+      Object.values(layers).forEach(l => l.clearLayers());
+      Object.entries(allPins).forEach(([id, pin]) => {
+        if (filter && !pin.label.toLowerCase().includes(filter)) return;
+
+        const targetLayer = layers[pin.type] || layers.street;
+        const cssClass = pin.type === 'postal' ? 'lbl-postal' :
+                         pin.type === 'street' ? 'lbl-street' :
+                         pin.type === 'police' ? 'lbl-police' : 'lbl-station';
+        const prefix = pin.type === 'police' ? '🚓 ' :
+                       pin.type === 'fire' ? '🚒 ' :
+                       pin.type === 'staging' ? '📍 ' : '';
+
+        const marker = L.circleMarker([pin.lat, pin.lng], {
+          radius: pin.type === 'postal' ? 5 : 6,
+          color: '#fff',
+          fillColor: pin.type === 'postal' ? '#facc15' : pin.type === 'street' ? '#38bdf8' : pin.type === 'police' ? '#1d4ed8' : '#ef4444',
+          fillOpacity: 0.95
+        }).addTo(targetLayer);
+
+        marker.bindTooltip(`${prefix}${pin.label}`, {
+          permanent: true,
+          direction: 'top',
+          className: cssClass
+        });
+
+        marker.on('click', () => {
+          if (confirm(`Delete "${pin.label}" (added by ${pin.addedBy})?`)) {
+            remove(ref(db, `leonida_map_pins/${id}`));
+          }
+        });
+      });
+    }
+
+    window.searchPins = () => {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      renderPins(q);
+    };
+
+    window.exportCADJson = () => {
+      const list = Object.values(allPins);
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'esrp-leonida-cad-map.json';
+      a.click();
+    };
+  };
+  document.body.appendChild(leafletScript);
+</script>
+</body>
+</html>
