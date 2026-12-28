@@ -139,26 +139,26 @@
     .badge-fire { background: #991b1b; color: #ffffff; border: 1px solid #f87171; }
     .badge-staging { background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; }
 
-    /* Zoom Level Scaling (Tiny when zoomed out, crisp when zoomed in) */
-    .z-2 .map-text-street { display: none; }
-    .z-2 .map-text-postal { font-size: 7px; }
-    .z-2 .map-badge { font-size: 7px; padding: 1px 4px; }
+    /* True Zoom Scaling (Shrinks smoothly with map + hides dense postals when zoomed out) */
+    .z-2 .map-text-street,
+    .z-2 .map-text-postal { display: none; }
+    .z-2 .map-badge { transform: translate(-50%, -50%) scale(0.35); }
 
-    .z-3 .map-text-street { font-size: 7px; opacity: 0.85; }
-    .z-3 .map-text-postal { font-size: 9px; }
-    .z-3 .map-badge { font-size: 8px; padding: 1px 5px; }
+    .z-3 .map-text-street,
+    .z-3 .map-text-postal { display: none; }
+    .z-3 .map-badge { transform: translate(-50%, -50%) scale(0.5); }
 
-    .z-4 .map-text-street { font-size: 10px; }
-    .z-4 .map-text-postal { font-size: 12px; }
-    .z-4 .map-badge { font-size: 10px; padding: 2px 6px; }
+    .z-4 .map-text-street { display: none; }
+    .z-4 .map-text-postal { transform: translate(-50%, -50%) scale(0.55); opacity: 0.85; }
+    .z-4 .map-badge { transform: translate(-50%, -50%) scale(0.7); }
 
-    .z-5 .map-text-street { font-size: 13px; }
-    .z-5 .map-text-postal { font-size: 15px; }
-    .z-5 .map-badge { font-size: 12px; padding: 3px 7px; }
+    .z-5 .map-text-street { transform: translate(-50%, -50%) scale(0.75); }
+    .z-5 .map-text-postal { transform: translate(-50%, -50%) scale(0.8); }
+    .z-5 .map-badge { transform: translate(-50%, -50%) scale(0.85); }
 
-    .z-6 .map-text-street, .z-7 .map-text-street { font-size: 16px; }
-    .z-6 .map-text-postal, .z-7 .map-text-postal { font-size: 19px; }
-    .z-6 .map-badge, .z-7 .map-badge { font-size: 14px; padding: 4px 9px; }
+    .z-6 .map-text-street, .z-7 .map-text-street { transform: translate(-50%, -50%) scale(1); }
+    .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
+    .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
 
     /* Pulse highlight when jumped to from search */
     @keyframes pulsePin {
