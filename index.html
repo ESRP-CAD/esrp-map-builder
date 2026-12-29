@@ -131,6 +131,19 @@
       font-weight: 900; line-height: 1.05; white-space: nowrap;
       cursor: pointer; transform: translate(-50%, -50%); display: inline-block;
     }
+    .shield-forest {
+      background: #6b3e1e; color: #ffffff; border: 2px solid #ffffff;
+      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+      padding: 3px 9px; text-align: center;
+      font-weight: 900; line-height: 1.05; white-space: nowrap;
+      cursor: pointer; transform: translate(-50%, -50%); display: inline-block;
+    }
+    .shield-toll {
+      background: #047857; color: #ffffff; border: 2px solid #facc15; border-top: 6px solid #facc15;
+      border-radius: 6px; padding: 2px 7px; text-align: center;
+      font-weight: 900; line-height: 1.05; white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.9); cursor: pointer; transform: translate(-50%, -50%); display: inline-block;
+    }
     .sh-top { font-size: 9px; opacity: 0.9; }
     .sh-bot { font-size: 11px; }
 
@@ -153,12 +166,12 @@
 
     /* Zoom Level Scaling */
     .z-2 .map-text-street, .z-2 .map-text-postal, .z-2 .map-text-postal.postal-large,
-    .z-2 .shield-interstate, .z-2 .shield-us, .z-2 .shield-state, .z-2 .shield-county { display: none; }
+    .z-2 .shield-interstate, .z-2 .shield-us, .z-2 .shield-state, .z-2 .shield-county, .z-2 .shield-forest, .z-2 .shield-toll { display: none; }
     .z-2 .zone-label { transform: translate(-50%, -50%) scale(0.45); }
     .z-2 .map-badge { transform: translate(-50%, -50%) scale(0.35); }
 
     .z-3 .map-text-street, .z-3 .map-text-postal,
-    .z-3 .shield-interstate, .z-3 .shield-us, .z-3 .shield-state, .z-3 .shield-county { display: none; }
+    .z-3 .shield-interstate, .z-3 .shield-us, .z-3 .shield-state, .z-3 .shield-county, .z-3 .shield-forest, .z-3 .shield-toll { display: none; }
     .z-3 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.65); }
     .z-3 .zone-label { transform: translate(-50%, -50%) scale(0.65); }
     .z-3 .map-badge { transform: translate(-50%, -50%) scale(0.5); }
@@ -166,21 +179,21 @@
     .z-4 .map-text-street { display: none; }
     .z-4 .map-text-postal { transform: translate(-50%, -50%) scale(0.55); opacity: 0.85; }
     .z-4 .map-text-postal.postal-large { display: inline-block; transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
-    .z-4 .shield-interstate, .z-4 .shield-us, .z-4 .shield-state, .z-4 .shield-county { transform: translate(-50%, -50%) scale(0.6); }
+    .z-4 .shield-interstate, .z-4 .shield-us, .z-4 .shield-state, .z-4 .shield-county, .z-4 .shield-forest, .z-4 .shield-toll { transform: translate(-50%, -50%) scale(0.6); }
     .z-4 .zone-label { transform: translate(-50%, -50%) scale(0.85); }
     .z-4 .map-badge { transform: translate(-50%, -50%) scale(0.7); }
 
     .z-5 .map-text-street { transform: translate(-50%, -50%) scale(0.75); }
     .z-5 .map-text-postal { transform: translate(-50%, -50%) scale(0.8); }
     .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
-    .z-5 .shield-interstate, .z-5 .shield-us, .z-5 .shield-state, .z-5 .shield-county { transform: translate(-50%, -50%) scale(0.85); }
+    .z-5 .shield-interstate, .z-5 .shield-us, .z-5 .shield-state, .z-5 .shield-county, .z-5 .shield-forest, .z-5 .shield-toll { transform: translate(-50%, -50%) scale(0.85); }
     .z-5 .map-badge { transform: translate(-50%, -50%) scale(0.85); }
 
     .z-6 .map-text-street, .z-7 .map-text-street { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal.postal-large, .z-7 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.35); }
-    .z-6 .shield-interstate, .z-6 .shield-us, .z-6 .shield-state, .z-6 .shield-county,
-    .z-7 .shield-interstate, .z-7 .shield-us, .z-7 .shield-state, .z-7 .shield-county { transform: translate(-50%, -50%) scale(1.05); }
+    .z-6 .shield-interstate, .z-6 .shield-us, .z-6 .shield-state, .z-6 .shield-county, .z-6 .shield-forest, .z-6 .shield-toll,
+    .z-7 .shield-interstate, .z-7 .shield-us, .z-7 .shield-state, .z-7 .shield-county, .z-7 .shield-forest, .z-7 .shield-toll { transform: translate(-50%, -50%) scale(1.05); }
     .z-6 .map-badge, .z-7 .map-badge { transform: translate(-50%, -50%) scale(1); }
 
     @keyframes pulsePin {
@@ -196,6 +209,8 @@
     .delete-mode-active .shield-us,
     .delete-mode-active .shield-state,
     .delete-mode-active .shield-county,
+    .delete-mode-active .shield-forest,
+    .delete-mode-active .shield-toll,
     .delete-mode-active .zone-label {
       outline: 2px dashed #ef4444; outline-offset: 3px; cursor: pointer;
     }
@@ -234,6 +249,8 @@
     <option value="us">U.S. Route (US XX)</option>
     <option value="state">State Route (SR XX)</option>
     <option value="county">County Road (CR XX)</option>
+    <option value="forest">Forest Route (FR XX)</option>
+    <option value="toll">Toll Road (TOLL XX)</option>
   </select>
   <button class="action-finish" id="finishMileBtn" style="display:none;" onclick="finishMileTrace()">✅ Drop Mile Shields</button>
   <button class="del-mode" id="cancelMileBtn" style="display:none;" onclick="cancelMileTrace()">✕ Cancel</button>
@@ -734,7 +751,11 @@
     window.finishMileTrace = () => {
       if (mileTracePoints.length < 2) return alert("Click at least 2 points along a highway first.");
       const hType = document.getElementById('highwayType').value;
-      const typeName = hType === 'interstate' ? 'Interstate' : hType === 'us' ? 'U.S. Route' : hType === 'county' ? 'County Road' : 'State Route';
+      const typeName = hType === 'interstate' ? 'Interstate' :
+                       hType === 'us' ? 'U.S. Route' :
+                       hType === 'county' ? 'County Road' :
+                       hType === 'forest' ? 'Forest Route' :
+                       hType === 'toll' ? 'Toll Road' : 'State Route';
 
       const routeNum = prompt(`Enter ${typeName} Number (e.g., 95, 1, 27, 62):`);
       if (!routeNum || !routeNum.trim()) return;
@@ -992,6 +1013,10 @@
         return `<div class="shield-us${hlClass}"><div class="sh-top">US ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
       } else if (hType === 'county') {
         return `<div class="shield-county${hlClass}"><div class="sh-top">CR ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
+      } else if (hType === 'forest') {
+        return `<div class="shield-forest${hlClass}"><div class="sh-top">FR ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
+      } else if (hType === 'toll') {
+        return `<div class="shield-toll${hlClass}"><div class="sh-top">TOLL ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
       } else {
         return `<div class="shield-state${hlClass}"><div class="sh-top">SR ${route}</div><div class="sh-bot">MM ${mile}</div></div>`;
       }
@@ -1149,7 +1174,7 @@
               `Edit "${pin.label}"\n` +
               `• Type MOVE to drag this shield to a new spot\n` +
               `• Type a new Mile number (e.g., 24)\n` +
-              `• Type INTERSTATE, US, STATE, or COUNTY to switch shield\n` +
+              `• Type INTERSTATE, US, STATE, COUNTY, FOREST, or TOLL\n` +
               `• Type DELETE to remove:`,
               pin.mile || ''
             );
@@ -1161,16 +1186,24 @@
             } else if (cmd === 'MOVE') {
               marker.dragging.enable();
               alert(`Drag "${pin.label}" to its new spot—it will lock automatically when you drop it!`);
-            } else if (cmd === 'INTERSTATE' || cmd === 'US' || cmd === 'STATE' || cmd === 'COUNTY') {
+            } else if (['INTERSTATE', 'US', 'STATE', 'COUNTY', 'FOREST', 'TOLL'].includes(cmd)) {
               const newType = cmd.toLowerCase();
-              const prefix = newType === 'interstate' ? 'Interstate' : newType === 'us' ? 'U.S. Route' : newType === 'county' ? 'County Road' : 'State Route';
+              const prefix = newType === 'interstate' ? 'Interstate' :
+                             newType === 'us' ? 'U.S. Route' :
+                             newType === 'county' ? 'County Road' :
+                             newType === 'forest' ? 'Forest Route' :
+                             newType === 'toll' ? 'Toll Road' : 'State Route';
               update(ref(db, `leonida_map_pins/${id}`), {
                 highwayType: newType,
                 label: `${prefix} ${pin.route} Mile ${pin.mile}`
               });
             } else if (action.trim()) {
               const newMile = action.trim();
-              const prefix = pin.highwayType === 'interstate' ? 'Interstate' : pin.highwayType === 'us' ? 'U.S. Route' : pin.highwayType === 'county' ? 'County Road' : 'State Route';
+              const prefix = pin.highwayType === 'interstate' ? 'Interstate' :
+                             pin.highwayType === 'us' ? 'U.S. Route' :
+                             pin.highwayType === 'county' ? 'County Road' :
+                             pin.highwayType === 'forest' ? 'Forest Route' :
+                             pin.highwayType === 'toll' ? 'Toll Road' : 'State Route';
               update(ref(db, `leonida_map_pins/${id}`), {
                 mile: newMile,
                 label: `${prefix} ${pin.route} Mile ${newMile}`
