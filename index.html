@@ -958,8 +958,17 @@
           nextPostalNumber = parseInt(fmt, 10);
         }
 
-        const formatted = formatPostalCode(nextPostalNumber);
+        const numToPlace = nextPostalNumber;
+        const formatted = formatPostalCode(numToPlace);
         const postalSize = document.getElementById('postalSize').value;
+
+        // Immediately advance local counter by +1 before pushing to Firebase
+        nextPostalNumber = numToPlace + 1;
+        while (nextPostalNumber <= 10000 && findDuplicatePostal(formatPostalCode(nextPostalNumber))) {
+          nextPostalNumber++;
+        }
+        updateNextPostalBtn();
+        updateHint();
 
         push(pinsRef, {
           type: 'postal',
@@ -970,8 +979,6 @@
           addedBy: author,
           timestamp: Date.now()
         });
-
-        updateHint();
         return;
       }
 
@@ -996,7 +1003,6 @@
 
     onValue(pinsRef, (snapshot) => {
       allPins = snapshot.val() || {};
-      if (nextPostalNumber) advanceNextAvailablePostal(nextPostalNumber);
       renderPins();
       renderManageList();
     });
