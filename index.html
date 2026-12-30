@@ -845,7 +845,7 @@
 
       L.polyline(mileTracePoints, { color: '#38bdf8', weight: 3, dashArray: '6, 6' }).addTo(tempMileLayer);
 
-      const milesPerUnit = const milesPerUnit = MAP_HEIGHT_MILES / 288;
+const milesPerUnit = MAP_HEIGHT_MILES / 288;
       let totalMiles = 0;
       mileTracePoints.forEach((pt, idx) => {
         if (idx > 0) {
@@ -883,7 +883,7 @@
       if (startMileStr === null) return;
       const startMile = parseInt(startMileStr.trim(), 10) || 0;
 
-      const milesPerUnit = const milesPerUnit = MAP_HEIGHT_MILES / 288;
+const milesPerUnit = MAP_HEIGHT_MILES / 288;
       const author = getMyRecord()?.name || 'Staff';
       const cleanRoute = routeNum.trim();
 
