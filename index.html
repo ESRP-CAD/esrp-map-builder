@@ -90,12 +90,14 @@
       padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 12px; color: #fca5a5;
     }
 
-    /* Clean Map Labels */
+    /* Compact, Curve-Aligned Street Labels */
     .map-text-street {
-      color: #ffffff; font-weight: 800; font-size: 14px; letter-spacing: 0.4px;
+      color: #ffffff; font-weight: 800; font-size: 10px; letter-spacing: 0.4px;
       text-transform: uppercase; white-space: nowrap;
-      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0px 2px 4px rgba(0,0,0,0.95);
-      cursor: pointer; transform: translate(-50%, -50%); display: inline-block;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 1.5px 3px rgba(0,0,0,0.95);
+      cursor: pointer;
+      transform: translate(-50%, -50%) rotate(var(--ang, 0deg)) scale(var(--sc, 1));
+      display: inline-block;
     }
     .map-text-postal {
       color: #fde047; font-weight: 900; font-size: 16px; letter-spacing: 0.5px;
@@ -183,13 +185,14 @@
     .z-4 .zone-label { transform: translate(-50%, -50%) scale(0.85); }
     .z-4 .map-badge { transform: translate(-50%, -50%) scale(0.7); }
 
-    .z-5 .map-text-street { transform: translate(-50%, -50%) scale(0.75); }
+    .z-5 .map-text-street { --sc: 0.72; }
     .z-5 .map-text-postal { transform: translate(-50%, -50%) scale(0.8); }
     .z-5 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.1); }
     .z-5 .shield-interstate, .z-5 .shield-us, .z-5 .shield-state, .z-5 .shield-county, .z-5 .shield-forest, .z-5 .shield-toll { transform: translate(-50%, -50%) scale(0.85); }
     .z-5 .map-badge { transform: translate(-50%, -50%) scale(0.85); }
 
-    .z-6 .map-text-street, .z-7 .map-text-street { transform: translate(-50%, -50%) scale(1); }
+    .z-6 .map-text-street { --sc: 0.9; }
+    .z-7 .map-text-street { --sc: 1.05; }
     .z-6 .map-text-postal, .z-7 .map-text-postal { transform: translate(-50%, -50%) scale(1); }
     .z-6 .map-text-postal.postal-large, .z-7 .map-text-postal.postal-large { transform: translate(-50%, -50%) scale(1.35); }
     .z-6 .shield-interstate, .z-6 .shield-us, .z-6 .shield-state, .z-6 .shield-county, .z-6 .shield-forest, .z-6 .shield-toll,
@@ -227,7 +230,7 @@
 <div class="toolbar">
   <button class="panel-btn" id="panelBtn" onclick="openPanel()">🛡️ Staff Panel</button>
   <select id="pinType" onchange="updateHint()">
-    <option value="street">🛣️ Street Name</option>
+    <option value="street">🛣️ Auto Curve Street Name</option>
     <option value="postal">📮 Postal Number (Auto +1)</option>
     <option value="mile">🛡️ Auto Highway Mile Markers</option>
     <option value="zone">🗺️ Curved District Zone</option>
@@ -235,6 +238,10 @@
     <option value="fire">🚒 Fire / EMS</option>
     <option value="staging">📍 Unmarked Staging Lot</option>
   </select>
+
+  <!-- Street Trace Controls -->
+  <button class="action-finish" id="finishStreetBtn" style="display:none;" onclick="finishStreetTrace()">✅ Drop Street Labels</button>
+  <button class="del-mode" id="cancelStreetBtn" style="display:none;" onclick="cancelStreetTrace()">✕ Cancel</button>
 
   <!-- Postal Controls -->
   <select id="postalSize" style="display:none;">
@@ -454,10 +461,15 @@
     let highlightedPinId = null;
     let deleteMode = false;
     let nextPostalNumber = null;
+
     let zonePoints = [];
     let tempZoneLayer = L.layerGroup().addTo(map);
+
     let mileTracePoints = [];
     let tempMileLayer = L.layerGroup().addTo(map);
+
+    let streetTracePoints = [];
+    let tempStreetLayer = L.layerGroup().addTo(map);
 
     function getMyRecord() { return allUsers[myUserId] || null; }
     function canEdit() { const me = getMyRecord(); return me && (me.status === 'approved' || me.status === 'admin'); }
@@ -467,6 +479,7 @@
       if (!canEdit()) return;
       cancelZoneDraw();
       cancelMileTrace();
+      cancelStreetTrace();
       deleteMode = !deleteMode;
       const btn = document.getElementById('delModeBtn');
       const mapEl = document.getElementById('map');
@@ -649,7 +662,7 @@
 
     window.setUserStatus = (uid, status) => update(ref(db, `map_staff_users/${uid}`), { status });
     window.removeUser = (uid) => { if (confirm("Remove / revoke this user?")) remove(ref(db, `map_staff_users/${uid}`)); };
-    window.signOutMapper = () => { deleteMode = false; cancelZoneDraw(); cancelMileTrace(); remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
+    window.signOutMapper = () => { deleteMode = false; cancelZoneDraw(); cancelMileTrace(); cancelStreetTrace(); remove(ref(db, `map_staff_users/${myUserId}`)); switchTab('access'); };
 
     window.checkExportUnlock = () => {
       if (!isAdmin()) return;
@@ -718,6 +731,110 @@
       updateHint();
     };
 
+    // Curve-Following Auto-Street Tracing Helpers
+    function renderTempStreetTrace() {
+      tempStreetLayer.clearLayers();
+      if (streetTracePoints.length === 0) return;
+
+      L.polyline(streetTracePoints, { color: '#ffffff', weight: 3, dashArray: '5, 5' }).addTo(tempStreetLayer);
+
+      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      let totalMiles = 0;
+      streetTracePoints.forEach((pt, idx) => {
+        if (idx > 0) {
+          const prev = streetTracePoints[idx - 1];
+          const dLat = pt[0] - prev[0];
+          const dLng = pt[1] - prev[1];
+          totalMiles += Math.sqrt(dLat * dLat + dLng * dLng) * milesPerUnit;
+        }
+        const dot = L.circleMarker(pt, {
+          radius: 5,
+          color: '#000000',
+          weight: 2,
+          fillColor: idx === 0 ? '#22c55e' : '#ffffff',
+          fillOpacity: 1
+        }).addTo(tempStreetLayer);
+
+        if (idx === streetTracePoints.length - 1) {
+          dot.bindTooltip(`${totalMiles.toFixed(2)} mi traced`, { permanent: true, direction: 'top' });
+        }
+      });
+    }
+
+    function computeReadableAngle(p1, p2) {
+      // In CRS.Simple, lat increases UP (screen Y increases DOWN), so negate dLat
+      const dy = -(p2[0] - p1[0]);
+      const dx = p2[1] - p1[1];
+      let deg = Math.atan2(dy, dx) * (180 / Math.PI);
+      // Flip upside-down angles so street text is always right-side up
+      if (deg > 90) deg -= 180;
+      if (deg < -90) deg += 180;
+      return Number(deg.toFixed(1));
+    }
+
+    window.finishStreetTrace = () => {
+      if (streetTracePoints.length < 2) return alert("Click at least 2 points along a road first.");
+      const streetName = prompt("Enter Street Name (e.g., Catalan Blvd):");
+      if (!streetName || !streetName.trim()) return;
+
+      const spacingStr = prompt("Drop street label every how many miles? (e.g., 0.5 for city avenues, 1.5 for long roads):", "0.5");
+      if (spacingStr === null) return;
+      const spacingMiles = Math.max(0.1, parseFloat(spacingStr.trim()) || 0.5);
+
+      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      const author = getMyRecord()?.name || 'Staff';
+      const cleanName = streetName.trim();
+
+      // Calculate total traced length
+      let totalLength = 0;
+      const segments = [];
+      for (let i = 1; i < streetTracePoints.length; i++) {
+        const p1 = streetTracePoints[i - 1];
+        const p2 = streetTracePoints[i];
+        const dLat = p2[0] - p1[0];
+        const dLng = p2[1] - p1[1];
+        const segMiles = Math.sqrt(dLat * dLat + dLng * dLng) * milesPerUnit;
+        segments.push({ p1, p2, dLat, dLng, segMiles, angle: computeReadableAngle(p1, p2) });
+        totalLength += segMiles;
+      }
+
+      // Start first label slightly inset (half spacing or midpoint if short road)
+      let nextTarget = totalLength < spacingMiles ? totalLength / 2 : spacingMiles / 2;
+      let accumulated = 0;
+      let droppedCount = 0;
+
+      for (const seg of segments) {
+        while (accumulated + seg.segMiles >= nextTarget && nextTarget <= totalLength) {
+          const needed = nextTarget - accumulated;
+          const ratio = seg.segMiles > 0 ? needed / seg.segMiles : 0;
+          const exactLat = Number((seg.p1[0] + seg.dLat * ratio).toFixed(4));
+          const exactLng = Number((seg.p1[1] + seg.dLng * ratio).toFixed(4));
+
+          push(pinsRef, {
+            type: 'street',
+            label: cleanName,
+            angle: seg.angle,
+            lat: exactLat,
+            lng: exactLng,
+            addedBy: author,
+            timestamp: Date.now() + droppedCount
+          });
+          droppedCount++;
+          nextTarget += spacingMiles;
+        }
+        accumulated += seg.segMiles;
+      }
+
+      alert(`Dropped ${droppedCount} curve-aligned labels for "${cleanName}"!`);
+      cancelStreetTrace();
+    };
+
+    window.cancelStreetTrace = () => {
+      streetTracePoints = [];
+      tempStreetLayer.clearLayers();
+      updateHint();
+    };
+
     // Highway Auto-Mile Tracing Helpers
     function renderTempMileTrace() {
       tempMileLayer.clearLayers();
@@ -757,7 +874,7 @@
                        hType === 'forest' ? 'Forest Route' :
                        hType === 'toll' ? 'Toll Road' : 'State Route';
 
-      const routeNum = prompt(`Enter ${typeName} Number (e.g., 95, 1, 27, 62):`);
+      const routeNum = prompt(`Enter ${typeName} Number (e.g., 95, 1, 27, 62, A1):`);
       if (!routeNum || !routeNum.trim()) return;
       const startMileStr = prompt(`Enter Starting Mile Number at your green dot (default 0):`, "0");
       if (startMileStr === null) return;
@@ -884,6 +1001,10 @@
       document.getElementById('highwayType').style.display = (pinTypeVal === 'mile') ? 'inline-block' : 'none';
       document.getElementById('zoneColor').style.display = (pinTypeVal === 'zone') ? 'inline-block' : 'none';
 
+      const tracingStreets = pinTypeVal === 'street' && streetTracePoints.length > 0;
+      document.getElementById('finishStreetBtn').style.display = tracingStreets ? 'inline-block' : 'none';
+      document.getElementById('cancelStreetBtn').style.display = tracingStreets ? 'inline-block' : 'none';
+
       const tracingMiles = pinTypeVal === 'mile' && mileTracePoints.length > 0;
       document.getElementById('finishMileBtn').style.display = tracingMiles ? 'inline-block' : 'none';
       document.getElementById('cancelMileBtn').style.display = tracingMiles ? 'inline-block' : 'none';
@@ -892,6 +1013,7 @@
       document.getElementById('finishZoneBtn').style.display = drawingZone ? 'inline-block' : 'none';
       document.getElementById('cancelZoneBtn').style.display = drawingZone ? 'inline-block' : 'none';
 
+      if (pinTypeVal !== 'street' && streetTracePoints.length > 0) { streetTracePoints = []; tempStreetLayer.clearLayers(); }
       if (pinTypeVal !== 'zone' && zonePoints.length > 0) { zonePoints = []; tempZoneLayer.clearLayers(); }
       if (pinTypeVal !== 'mile' && mileTracePoints.length > 0) { mileTracePoints = []; tempMileLayer.clearLayers(); }
 
@@ -901,6 +1023,11 @@
       } else if (deleteMode) {
         hint.style.display = 'block';
         hint.innerText = '🗑️ DELETE MODE ON: Left-click any label or zone on the map to delete it immediately.';
+      } else if (pinTypeVal === 'street') {
+        hint.style.display = 'block';
+        hint.innerText = streetTracePoints.length === 0
+          ? 'AUTO STREET NAME: Left-click along a road and its curves, then click "✅ Drop Street Labels"!'
+          : `TRACING ROAD (${streetTracePoints.length} points): Keep clicking curves, then click "✅ Drop Street Labels" at top!`;
       } else if (pinTypeVal === 'mile') {
         hint.style.display = 'block';
         hint.innerText = mileTracePoints.length === 0
@@ -929,6 +1056,13 @@
       const type = document.getElementById('pinType').value;
       const lat = Number(e.latlng.lat.toFixed(4));
       const lng = Number(e.latlng.lng.toFixed(4));
+
+      if (type === 'street') {
+        streetTracePoints.push([lat, lng]);
+        renderTempStreetTrace();
+        updateHint();
+        return;
+      }
 
       if (type === 'zone') {
         zonePoints.push([lat, lng]);
@@ -962,7 +1096,6 @@
         const formatted = formatPostalCode(numToPlace);
         const postalSize = document.getElementById('postalSize').value;
 
-        // Immediately advance local counter by +1 before pushing to Firebase
         nextPostalNumber = numToPlace + 1;
         while (nextPostalNumber <= 10000 && findDuplicatePostal(formatPostalCode(nextPostalNumber))) {
           nextPostalNumber++;
@@ -983,7 +1116,6 @@
       }
 
       const prompts = {
-        street: "Enter Street Name (e.g., Catalan Blvd):",
         police: "Enter Law Enforcement Station Name:",
         fire: "Enter Fire / EMS Station Name:",
         staging: "Enter Staging Spot Details (e.g., Port Vice Marine Dock):"
@@ -1134,7 +1266,8 @@
         let html = '';
 
         if (pin.type === 'street') {
-          html = `<div class="map-text-street${hlClass}">${pin.label}</div>`;
+          const ang = pin.angle || 0;
+          html = `<div class="map-text-street${hlClass}" style="--ang:${ang}deg;">${pin.label}</div>`;
         } else if (pin.type === 'postal') {
           const szClass = pin.size === 'large' ? ' postal-large' : '';
           html = `<div class="map-text-postal${szClass}${hlClass}">${pin.label}</div>`;
@@ -1219,6 +1352,8 @@
 
           const hintExtra = pin.type === 'postal'
             ? 'Type MOVE, LARGE, NORMAL, a new number, or DELETE'
+            : pin.type === 'street'
+            ? 'Type MOVE, a tilt angle (e.g. -35 or 45), a new name, or DELETE'
             : 'Type MOVE, a new name, or DELETE';
           const newText = prompt(`Edit "${pin.label}"\n(${hintExtra}):`, pin.label);
           if (newText === null) return;
@@ -1231,6 +1366,8 @@
             alert(`Drag "${pin.label}" to its new spot—it will lock automatically when you drop it!`);
           } else if (pin.type === 'postal' && (cleanCmd === 'LARGE' || cleanCmd === 'NORMAL')) {
             update(ref(db, `leonida_map_pins/${id}`), { size: cleanCmd.toLowerCase() });
+          } else if (pin.type === 'street' && /^-?\d+(\.\d+)?$/.test(newText.trim())) {
+            update(ref(db, `leonida_map_pins/${id}`), { angle: parseFloat(newText.trim()) });
           } else if (newText.trim() && newText.trim() !== String(pin.label)) {
             let updatedLabel = newText.trim();
             if (pin.type === 'postal') {
