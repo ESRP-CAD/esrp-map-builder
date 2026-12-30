@@ -395,8 +395,6 @@
     const northEast = map.unproject([imgW, 0], maxZ);
     const mapBounds = new L.LatLngBounds(southWest, northEast);
 
-    L.imageOverlay('leonida-ready.jpg', mapBounds, { zIndex: 1 }).addTo(map);
-
     const CleanTileLayer = L.TileLayer.extend({
       getTileUrl: function(coords) {
         const scale = Math.pow(2, maxZ - coords.z);
@@ -419,6 +417,7 @@
       bounds: mapBounds,
       zIndex: 2
     }).addTo(map);
+
 
     map.fitBounds(mapBounds);
     map.setMaxBounds(mapBounds);
