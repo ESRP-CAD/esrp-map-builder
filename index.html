@@ -386,11 +386,11 @@
     const map = L.map('map', {
       crs: L.CRS.Simple,
       minZoom: 2,
-      maxZoom: 7,
+      maxZoom: 9,
       maxBoundsViscosity: 1.0
     });
 
-    const imgW = 5869, imgH = 8192, maxZ = 5;
+    const imgW = 26410, imgH = 36864, maxZ = 7;
     const southWest = map.unproject([0, imgH], maxZ);
     const northEast = map.unproject([imgW, 0], maxZ);
     const mapBounds = new L.LatLngBounds(southWest, northEast);
@@ -402,7 +402,7 @@
         const scale = Math.pow(2, maxZ - coords.z);
         const maxCols = Math.ceil(Math.ceil(imgW / scale) / 256);
         const maxRows = Math.ceil(Math.ceil(imgH / scale) / 256);
-        if (coords.z < 3 || (coords.x === 0 && coords.y === 0 && coords.z < 5) || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
+        if (coords.z < 3 || coords.x < 0 || coords.y < 0 || coords.x >= maxCols || coords.y >= maxRows) {
           return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
         }
         return `tiles/${coords.z}/${coords.x}/${coords.y}.jpg`;
@@ -414,8 +414,8 @@
       tileSize: 256,
       minZoom: 2,
       minNativeZoom: 3,
-      maxNativeZoom: 5,
-      maxZoom: 7,
+      maxNativeZoom: 7,
+      maxZoom: 9,
       bounds: mapBounds,
       zIndex: 2
     }).addTo(map);
@@ -426,9 +426,10 @@
     function updateZoomClasses() {
       const container = document.getElementById('map');
       const z = Math.round(map.getZoom());
-      container.classList.remove('z-2', 'z-3', 'z-4', 'z-5', 'z-6', 'z-7');
+      container.classList.remove('z-2', 'z-3', 'z-4', 'z-5', 'z-6', 'z-7', 'z-8', 'z-9');
       container.classList.add('z-' + z);
     }
+
     map.on('zoomend', updateZoomClasses);
     updateZoomClasses();
 
@@ -740,7 +741,7 @@
 
       L.polyline(streetTracePoints, { color: '#ffffff', weight: 3, dashArray: '5, 5' }).addTo(tempStreetLayer);
 
-      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      const milesPerUnit = MAP_HEIGHT_MILES / 288;
       let totalMiles = 0;
       streetTracePoints.forEach((pt, idx) => {
         if (idx > 0) {
@@ -783,7 +784,7 @@
       if (spacingStr === null) return;
       const spacingMiles = Math.max(0.1, parseFloat(spacingStr.trim()) || 0.5);
 
-      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      const milesPerUnit = const milesPerUnit = MAP_HEIGHT_MILES / 288;
       const author = getMyRecord()?.name || 'Staff';
       const cleanName = streetName.trim();
 
@@ -844,7 +845,7 @@
 
       L.polyline(mileTracePoints, { color: '#38bdf8', weight: 3, dashArray: '6, 6' }).addTo(tempMileLayer);
 
-      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      const milesPerUnit = const milesPerUnit = MAP_HEIGHT_MILES / 288;
       let totalMiles = 0;
       mileTracePoints.forEach((pt, idx) => {
         if (idx > 0) {
@@ -882,7 +883,7 @@
       if (startMileStr === null) return;
       const startMile = parseInt(startMileStr.trim(), 10) || 0;
 
-      const milesPerUnit = MAP_HEIGHT_MILES / 256;
+      const milesPerUnit = const milesPerUnit = MAP_HEIGHT_MILES / 288;
       const author = getMyRecord()?.name || 'Staff';
       const cleanRoute = routeNum.trim();
 
